@@ -38,7 +38,7 @@ export const PROFILE: Profile = {
 };
 
 export const SECTIONS: Section[] = [
-  { id: "cv",        label: "CV",        url: "/pdf/Curriculum_vitae_250707.pdf" },
+  { id: "cv",        label: "CV",        url: "/pdf/Curriculum_vitae_261212.pdf" },
   { id: "portfolio", label: "Portfolio", url: "https://jinkijung.github.io/iil-career/" },
   { id: "github",    label: "GitHub",    url: "https://github.com/jinkijung" },
   { id: "linkedin",  label: "LinkedIn",  url: "https://linkedin.com/in/jinkijung" },

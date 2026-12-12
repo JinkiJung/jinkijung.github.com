@@ -7,3 +7,5 @@ work/
 .env.*
 !.env.example
 .vite/*
+# Local CV sources and build files
+/CV/

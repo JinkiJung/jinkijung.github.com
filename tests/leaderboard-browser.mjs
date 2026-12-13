@@ -50,10 +50,10 @@ async function finish(page) {
 try {
   // Shared initial fetch, loading errors, explicit recovery and empty result.
   const error = await fixture({ width: 1280, height: 900 }, 'error');
-  await error.page.getByText('Unable to load the leaderboard.', { exact: false }).first().waitFor();
+  await error.page.getByText('Unable to load scores.', { exact: false }).first().waitFor();
   assert.equal(error.counts.get, 1); error.recover();
   await error.page.getByRole('button', { name: 'Try again', exact: true }).first().click();
-  await error.page.getByText(/SMASH/).first().waitFor();
+  await error.page.locator('.leaderboard-footer').first().waitFor({ state: 'detached' });
   assert.equal(error.counts.get, 2); await error.context.close();
 
   for (const mobile of [false, true]) {
@@ -102,6 +102,8 @@ try {
   }
 
   const cutoff = await fixture({ width: 1280, height: 900 }, 'cutoff');
+  await cutoff.page.locator('.leaderboard-label').first().waitFor();
+  assert.deepEqual(await cutoff.page.locator('.leaderboard-label').allTextContents(), ['WEEKLY BEST', 'MONTHLY BEST']);
   await start(cutoff.page);
   await finish(cutoff.page);
   await cutoff.page.getByText('Your score is below the current weekly and monthly cutoffs', { exact: false }).waitFor();

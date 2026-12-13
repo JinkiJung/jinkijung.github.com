@@ -1,10 +1,9 @@
 import { useState } from "react";
 import Header from "./components/Header";
 import VisitorLog from "./components/VisitorLog";
-import WireframeSwiper, { TOTAL } from "./components/WireframeSwiper";
+import WireframeSwiper from "./components/WireframeSwiper";
 import CareerTimeline from "./components/CareerTimeline";
-import BlogPosts from "./components/BlogPosts";
-import ArchiveLinks from "./components/ArchiveLinks";
+import PersonalSections from "./components/PersonalSections";
 import EndToEndSection from "./components/endtoend/EndToEndSection";
 import { PAGE_SLIDES } from "./main";
 import LeaderboardFooter from "./components/LeaderboardFooter";
@@ -33,7 +32,7 @@ function WireframeLayout() {
         <div className="wf-header" data-breakable>
           <Header />
         </div>
-        <WireframeSwiper current={current} onGoTo={handleGoTo} />
+        <WireframeSwiper count={PAGE_SLIDES.length} current={current} onGoTo={handleGoTo} />
         <div className="wf-detail" data-breakable>
           <div className="wf-detail-stack">
             {PAGE_SLIDES.map((slide, index) => (
@@ -42,13 +41,13 @@ function WireframeLayout() {
                 style={{ visibility: index === slideIndex ? "visible" : "hidden" }}>
                 <span className="wf-detail-label">{slide.label}</span>
                 <h2 className="wf-detail-title">{slide.title}</h2>
-                <p className="wf-detail-body">{slide.body}{slide.link && <> <a href={slide.link.href}>{slide.link.label}</a> below.</>}</p>
+                <p className="wf-detail-body">{slide.body}</p>
               </div>
             ))}
           </div>
         </div>
         <div className="wf-indicators" data-breakable>
-          {Array.from({ length: TOTAL }).map((_, i) => (
+          {Array.from({ length: PAGE_SLIDES.length }).map((_, i) => (
             <button
               key={i}
               className={`wf-indicator ${i === current ? "is-active" : ""}`}
@@ -72,8 +71,7 @@ export default function App() {
         <div className="below-fold">
           <div className="shell">
             <CareerTimeline />
-            <ArchiveLinks />
-            <BlogPosts />
+            <PersonalSections />
             <VisitorLog />
             <LeaderboardFooter kind="completion" />
           </div>

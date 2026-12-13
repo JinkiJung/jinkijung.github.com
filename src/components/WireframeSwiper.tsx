@@ -1,13 +1,12 @@
-export const TOTAL = 4;
-
 interface Props {
   current: number;
+  count: number;
   onGoTo: (i: number) => void;
 }
 
-export default function WireframeSwiper({ current, onGoTo }: Props) {
+export default function WireframeSwiper({ current, count, onGoTo }: Props) {
   const prev = () => onGoTo(Math.max(0, current - 1));
-  const next = () => onGoTo(Math.min(TOTAL - 1, current + 1));
+  const next = () => onGoTo(Math.min(count - 1, current + 1));
 
   return (
     <div className="wf-swiper-root" data-breakable>
@@ -22,7 +21,7 @@ export default function WireframeSwiper({ current, onGoTo }: Props) {
           className="wf-overlay-track"
           style={{ transform: `translateX(${-current * 100}%)` }}
         >
-          {Array.from({ length: TOTAL }).map((_, i) => (
+          {Array.from({ length: count }).map((_, i) => (
             <div key={i} className="wf-overlay-page">
               <img src={`/images/${i}.png`} alt={`page ${i}`} className="wf-overlay-img" />
             </div>
@@ -38,7 +37,7 @@ export default function WireframeSwiper({ current, onGoTo }: Props) {
       )}
 
       {/* Right arrow */}
-      {current < TOTAL - 1 && (
+      {current < count - 1 && (
         <button className="wf-arrow wf-arrow-right" onClick={next} aria-label="Next">
           →
         </button>

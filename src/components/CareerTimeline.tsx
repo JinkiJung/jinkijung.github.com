@@ -37,21 +37,32 @@ const CONNECTIONS = [
 // ── Layout constants ─────────────────────────────────────────────────────────
 const VW       = 1000;
 const VH       = 280;   // desktop viewBox height
-const VH_M     = 460;   // mobile viewBox height
-const COL_W    = VW / 4;
+const COL_W = VW / 4;
 const NODE_X_OFF = 44;
-const NODE_X_M   = 44;  // all nodes share same x in mobile
-const COL_GAP    = 5;
-const R          = 8;
+const COL_GAP = 5;
+const R = 8;
+const bgY = 46;
+const bgH = VH - bgY - COL_GAP;
 
-const MOBILE_Y: Record<string, number> = {
-  univ: 65, grad: 115, kaist: 200, kriso: 250, dmc: 335, aiven: 420,
-};
+function CareerList() {
+  return (
+    <ol className="career-list">
+      {PHASES.map((lines, i) => (
+        <li key={lines[0]} className="career-phase career-game-region">
+          <h3>{lines.join(" ")}</h3>
+          {NODES.filter(node => node.col === i).map(node => (
+            <a key={node.id} className="career-entry" href={node.url} target="_blank" rel="noreferrer">
+              <span className="career-entry-name">{node.label}</span>
+              <span className="career-entry-period">{node.period}</span>
+              <span className="career-entry-role">{node.role}</span>
+            </a>
+          ))}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-const lerp  = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const ease  = (t: number) => t < 0.5 ? 2*t*t : -1 + (4 - 2*t)*t;
 function nodeX(col: number) { return col * COL_W + NODE_X_OFF; }
 // SVG text scales with viewBox; compensate so apparent size stays fixed in CSS px.
 // fs(targetPx) = targetPx / (containerW / VW)
@@ -78,8 +89,14 @@ export default function CareerTimeline() {
     return () => ro.disconnect();
   }, []);
 
-  // t = 0 (fully desktop) … 1 (fully mobile), eased
-  const t = ease(clamp((800 - containerW) / (800 - 640), 0, 1));
+  if (containerW < 800) {
+    return (
+      <section id="career" className="career" data-breakable ref={sectionRef}>
+        <span className="career-eyebrow">Career:</span>
+        <CareerList />
+      </section>
+    );
+  }
 
   // Compensate SVG text scaling: keep font sizes fixed in CSS px
   const fs = makeFsHelper(containerW);
@@ -90,25 +107,6 @@ export default function CareerTimeline() {
   const isConnHighlighted = (from: string, to: string) =>
     hovered === from || hovered === to || selected === from || selected === to;
 
-  // Interpolated node position
-  const iX = (col: number)              => lerp(nodeX(col), NODE_X_M, t);
-  const iY = (id: string, dy: number)   => lerp(dy, MOBILE_Y[id]!, t);
-
-  // Interpolated viewBox height
-  const ivh = lerp(VH, VH_M, t);
-
-  // Desktop col-bg rect: top expands upward as t increases (46 → 0)
-  const bgY = lerp(46, 0, t);
-  const bgH = ivh - bgY - COL_GAP;
-
-  // Mobile phase bg-label positions (fixed at mobile y, only fades in via opacity)
-  const mobileBgLabels = PHASES.map((lines, i) => {
-    const nodes = NODES.filter((n) => n.col === i);
-    if (!nodes.length) return null;
-    const lastId = nodes[nodes.length - 1].id;
-    return { text: lines[0], y: MOBILE_Y[lastId]! + 20 };
-  }).filter((x): x is { text: string; y: number } => x !== null);
-
   const nodeHandlers = (id: string) => ({
     onMouseEnter: () => setHovered(id),
     onMouseLeave: () => setHovered(null),
@@ -117,7 +115,7 @@ export default function CareerTimeline() {
   });
 
   return (
-    <section className="career" data-breakable ref={sectionRef}>
+    <section id="career" className="career" data-breakable ref={sectionRef}>
       {/* ── Header ── */}
       <div className="career-head">
         <span className="career-eyebrow">Career: </span>
@@ -136,13 +134,12 @@ export default function CareerTimeline() {
         </div>
       </div>
 
-      {/* ── Unified interpolated SVG ── */}
       <svg
-        viewBox={`0 0 ${VW} ${ivh}`}
+        viewBox={`0 0 ${VW} ${VH}`}
         className="career-svg"
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* 4 desktop column backgrounds — fade out */}
+        {/* Each background doubles as its game region. */}
         {PHASES.map((_, i) => (
           <rect
             key={`bg-d-${i}`}
@@ -151,60 +148,23 @@ export default function CareerTimeline() {
             width={COL_W - COL_GAP * 2}
             height={bgH}
             rx={8}
-            className="career-col-bg"
-            style={{ opacity: 1 - t }}
+            className="career-col-bg career-game-region"
           />
         ))}
 
-        {/* Single mobile background — fade in */}
-        <rect
-          x={COL_GAP}
-          y={0}
-          width={VW - COL_GAP * 2}
-          height={ivh - COL_GAP}
-          rx={8}
-          className="career-col-bg"
-          style={{ opacity: t, pointerEvents: "none" }}
-        />
-
-        {/* Four non-overlapping game regions, independent of decorative cross-fades. */}
-        {PHASES.map((_, i) => {
-          const edges = [0, 157.5, 292.5, 377.5, VH_M - COL_GAP];
-          return <rect key={`game-region-${i}`} className="career-game-region"
-            x={lerp(i * COL_W + COL_GAP, COL_GAP, t)}
-            y={lerp(bgY, edges[i], t)}
-            width={lerp(COL_W - COL_GAP * 2, VW - COL_GAP * 2, t)}
-            height={lerp(bgH, edges[i + 1] - edges[i], t)}
-            fill="none" pointerEvents="none" aria-hidden="true" />;
-        })}
-
-        {/* Desktop column labels — fade out */}
+        {/* Desktop column labels */}
         {PHASES.map((lines, i) => (
           <text
             key={`lbl-d-${i}`}
             textAnchor="middle"
             className="career-col-label"
-            style={{ opacity: 1 - t, fontSize: fs(11) }}
+            style={{ fontSize: fs(11) }}
           >
             {lines.map((line, j) => (
               <tspan key={j} x={i * COL_W + COL_W / 2} y={j === 0 ? 18 : 34}>
                 {line}
               </tspan>
             ))}
-          </text>
-        ))}
-
-        {/* Mobile phase labels — fade in as faded background text */}
-        {mobileBgLabels.map(({ text, y }, i) => (
-          <text
-            key={`lbl-m-${i}`}
-            x={VW - 16}
-            y={y}
-            textAnchor="end"
-            className="career-bg-label"
-            style={{ opacity: t * 0.09, fontSize: fs(24) }}
-          >
-            {text}
           </text>
         ))}
 
@@ -217,24 +177,22 @@ export default function CareerTimeline() {
           const sameCol = fNode.col === tNode.col;
 
           if (sameCol) {
-            // Vertical line — x moves together as col collapses to mobile
-            const x = iX(fNode.col);
+            const x = nodeX(fNode.col);
             return (
               <line
                 key={`${from}-${to}`}
-                x1={x} y1={iY(from, fNode.y) + R}
-                x2={x} y2={iY(to, tNode.y) - R}
+                x1={x} y1={fNode.y + R}
+                x2={x} y2={tNode.y - R}
                 className={cls}
               />
             );
           }
 
-          // Cross-col: ㄴ path smoothly morphs to a vertical line as t → 1
           // M x1,y1  V cornerY  H x2
-          const x1      = iX(fNode.col);
-          const y1      = iY(from, fNode.y) + R;
-          const cornerY = lerp(tNode.y,             MOBILE_Y[to]! - R, t);
-          const x2      = lerp(nodeX(tNode.col) - R, NODE_X_M,         t);
+          const x1      = nodeX(fNode.col);
+          const y1      = fNode.y + R;
+          const cornerY = tNode.y;
+          const x2      = nodeX(tNode.col) - R;
           return (
             <path
               key={`${from}-${to}`}
@@ -247,8 +205,8 @@ export default function CareerTimeline() {
 
         {/* Nodes */}
         {NODES.map((node) => {
-          const x        = iX(node.col);
-          const y        = iY(node.id, node.y);
+          const x        = nodeX(node.col);
+          const y        = node.y;
           const isActive = hovered === node.id || selected === node.id;
           return (
             <g key={node.id} {...nodeHandlers(node.id)}>

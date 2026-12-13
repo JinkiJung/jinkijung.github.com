@@ -107,12 +107,12 @@ export const STAGES: Stage[] = [
     paras: [
       "Ch@tSea runs all three MCP components in one app: an MCP certificate on the phone proves who you are, services found through MSR are drawn as polygons on the map with their S-100 data behind them, and messages travel end-to-end encrypted over MMS. Per our launch post, it is the first commercial application to do so.",
       "Before it, MCP's one live deployment covered identity and service discovery for contracted companies only. Turning the rest into a product meant deciding what a navigator never needs to see — and that call is only safe to make if you built the layers underneath yourself.",
-      "On the App Store since January 2026, version 2.2.1 as of September 2026.",
     ],
     works: [],
     links: [
       { label: "Ch@tSea on the App Store", url: "https://apps.apple.com/us/app/chatsea/id6745332004" },
-      { label: "chatsea.net", url: "https://chatsea.net/" },
+      { label: "Ch@tSea on Google Play", url: "https://play.google.com/store/apps/details?id=com.aivenautics.chatsea" },
+      { label: "Ch@tSea official webpage", url: "https://chatsea.net/" },
       { label: "Launch post — MCP Was a Standard. Now It's an App.", url: "https://medium.com/aivenautics/mcp-was-a-standard-now-its-an-app-dbd559eb7f46" },
     ],
   },

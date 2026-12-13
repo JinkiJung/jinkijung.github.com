@@ -1,0 +1,519 @@
+import * as T from 'three';
+import { harborCourse } from './harborRoutes.ts';
+import { assembly, ship, vec, navy, white, orange, gold, teal, red, blue, glass, type Parent } from './harborParts.ts';
+import { whaleWatch } from './whaleWatch.ts';
+
+// One 0.98-unit container represents 12 m. Keep the crew, rails and rescue
+// equipment in the ship's coordinate system so they share its pitch and heave.
+function training(hull:Parent) {
+  const deck=new T.Group();
+  deck.position.set(-.56,.819,0);
+  hull.add(deck);
+  const rig=assembly(deck);
+  rig.box(0,.003,.49,.94,.006,.36,0x356c75);
+  for(const side of [-1,1]){
+    rig.box(side*.46,.008,.49,.012,.005,.36,gold);
+    rig.box(0,.008,.49+side*.17,.92,.005,.012,gold);
+    const x=side*.38;
+    rig.box(x,.02,.04,.115,.04,.26,navy);
+    rig.rod([x,0,-.08],[x,.32,-.08],.018,white);
+    rig.rod([x,.32,-.08],[x,.32,.15],.018,white);
+    rig.rod([x,.18,-.08],[x,.32,.09],.01,white);
+    rig.rod([x,.32,.15],[side*.26,.17,.15],.005,navy);
+    rig.box(x,.315,.15,.045,.052,.045,gold);
+  }
+  for(let i=-5;i<=5;i++){
+    const x=i*.1;
+    rig.rod([x,0,.738],[x,.09,.738],.0035,white);
+    rig.box(x,.01,.738,.018,.02,.018,navy);
+  }
+  for(const y of [.045,.09])rig.rod([-.55,y,.738],[.55,y,.738],.0035,white);
+  rig.finish();
+
+  function lifeboat(virtual:boolean) {
+    const boat=assembly(deck);
+    const shell=virtual?0x036aff:orange,trim=virtual?0x8bfcff:white;
+    boat.box(0,0,0,.76,.17,.26,shell,.083);
+    boat.box(0,-.012,0,.767,.022,.266,trim,.011);
+    boat.box(0,.085,0,.49,.124,.215,shell,.057);
+    for(let i=-2;i<=2;i++)boat.box(i*.081,.097,.106,.062,.046,.012,virtual?0x072bb6:navy,.006);
+    for(const x of [-.29,.29])boat.box(x,.02,0,.024,.134,.254,trim,.01);
+    const mesh=boat.finish();
+    if(virtual){
+      Object.assign(mesh.material,{transparent:true,opacity:.57,depthWrite:false});
+      mesh.material.emissive.setHex(0x003ecb);
+      mesh.castShadow=mesh.receiveShadow=false;
+      mesh.scale.setScalar(.82);
+      mesh.renderOrder=2;
+      const ring=assembly(mesh);
+      for(const radius of [.33,.39]){
+        const arc=new T.TorusGeometry(radius,.004,6,64).rotateX(Math.PI/2).scale(1,1,.51);
+        ring.add(arc,0x52ebff,0,-.105,0);
+      }
+      const glow=ring.finish();
+      glow.castShadow=glow.receiveShadow=false;
+      glow.material.emissive.setHex(0x00aaff);
+    }
+    return mesh;
+  }
+  lifeboat(false).position.set(0,.121,.142);
+  const hologram=lifeboat(true);
+  const arms:T.Mesh[]=[];
+  for(const [x,c] of [[-.146,teal],[.146,blue]]) {
+    const person=new T.Group();
+    person.position.set(x,.006,.49);
+    person.rotation.y=-x*2;
+    person.scale.setScalar(1.75/12.25/1.8);
+    deck.add(person);
+    const {box,ball,finish}=assembly(person);
+    for(const side of [-1,1]) {
+      box(side*.123,.42,0,.176,.78,.21,navy,.05);
+      box(side*.123,.074,.046,.188,.148,.32,0x222b41,.036);
+      box(side*.123,.24,0,.18,.052,.215,white);
+      const arm=assembly(person);
+      arm.rod([0,0,0],[side*.084,-.32,.14],.083,c);
+      arm.rod([side*.084,-.32,.14],[side*.057,-.12,.39],.067,0xffb58c);
+      arm.box(side*.057,-.075,.39,.105,.24,.108,navy,.025);
+      arm.ball(side*.057,.059,.39,.078,.078,.078,white);
+      const pivot=arm.finish();
+      pivot.position.set(side*.226,1.314,0);
+      arms.push(pivot);
+    }
+    box(0,1.075,0,.43,.64,.29,c,.07);
+    for(const side of [-1,1]){
+      box(side*.12,1.13,.12,.17,.55,.13,orange,.036);
+      box(side*.12,1.25,.187,.165,.067,.012,white);
+    }
+    ball(0,1.57,0,.155,.208,.166,0xffb68a);
+    ball(0,1.689,-.02,.17,.117,.18,0x392e39);
+    box(0,1.61,0,.345,.082,.37,navy,.032);
+    box(0,1.61,.158,.38,.197,.193,white,.059);
+    box(0,1.61,.242,.32,.14,.059,navy,.027);
+    box(0,1.63,.274,.18,.024,.01,0x67faff);
+    finish();
+  }
+  return (t:number)=>{
+    arms.forEach((arm,i)=>{
+      const phase=t*2.65+i*1.72;
+      arm.rotation.x=-.48+.48*Math.sin(phase);
+      arm.rotation.y=.35*Math.cos(phase);
+    });
+    hologram.position.set(0,.541+.018*Math.sin(t*1.8),.5);
+    hologram.rotation.y=.27*Math.sin(t*.9);
+  };
+}
+
+function waterfront(parent:Parent) {
+  const {box,rod,ball,cylinder,add,finish}=assembly(parent);
+  const concrete=0xddd4bb;
+  box(0,.1,0,46,.7,5,0x748897);
+  box(0,.48,0,46,.22,5.08,concrete);
+  box(0,.61,-.09,46,.05,2,0x8e999f);
+  for(let i=-22;i<23;i++) {
+    box(i,.65,0,.55,.02,.065,white);
+    box(i,.56,2.54,.96,.16,.06,i%2?gold:navy);
+    if(i%2) cylinder(i,.72,2.16,.105,.28,navy);
+    else add(new T.TorusGeometry(.25,.085,8,18),navy,i,.24,2.55);
+  }
+  for(const x of [-12,-6,7,13]) {
+    box(x,1.33,-2.1,4.6,1.51,2.48,white);
+    for(const side of [-1,1]) {
+      const roof=new T.BoxGeometry(4.92,.15,1.51).rotateX(side*.43);
+      add(roof,red,x,2.39,-2.1+side*.64);
+    }
+    for(let n=-1;n<=1;n++) {
+      box(x+n*1.45,1.17,-.85,1.17,1.14,.04,0x426482);
+      for(let k=0;k<4;k++) box(x+n*1.45,.85+k*.21,-.819,1.1,.038,.022,0x7094a8);
+    }
+  }
+  for(const x of [-10,6,15]){
+    for(const i of [-1,1]) for(const j of [-1,1]){
+      rod([x+i*.84,.56,1.25+j*.78],[x+i*.56,3.42,1.25+j*.53],.098,gold);
+      box(x+i*.84,.76,1.25+j*.78,.42,.38,.36,navy);
+    }
+    box(x,3.45,1.25,1.83,.34,1.58,gold);
+    box(x,3.92,1.25,.88,.67,.83,white);box(x,4,1.25,.9,.28,.86,glass);
+    for(const i of [-.19,.19]){
+      rod([x-1,4+i,1.27],[x+3,5+i,3.5],.082,gold);
+      rod([x-.6,4,1.1],[x,5.66,1.6],.084,gold);
+    }
+    rod([x,5.66,1.6],[x+3,5,3.5],.038,navy);
+    rod([x+2.86,4.96,3.42],[x+2.86,2.22,3.42],.024,navy);
+    box(x+2.86,2.14,3.42,.26,.24,.23,gold);
+  }
+  for(let i=-9;i<=9;i++) {
+    if([ -6,-5,-1,0,1,3,4,8 ].includes(i)) continue;
+    for(let j=0;j<(i%3?1:2);j++){
+      const x=i*1.77,c=[teal,blue,red,gold,orange][(i+11+j)%5];
+      box(x,.98+j*.72,1.52,1.69,.68,.79,c,.03);
+      for(let n=-5;n<=5;n++)box(x+n*.14,.98+j*.72,1.92,.04,.6,.04,c);
+    }
+  }
+  for(let i=0;i<44;i++){
+    const x=i-22;
+    if(Math.abs(x)<4)continue;
+    ball(x,.6,-5,1.43,1.6+Math.sin(i*2)*.58,1.55,i%3?0x48887c:0x75a56d);
+  }
+  finish();
+}
+
+function beacon(parent:Parent,x:number,z:number) {
+  const {box,cylinder,ball,finish}=assembly(parent);
+  for(let i=0;i<24;i++) ball(Math.sin(i*1.33)*1.6,.04,Math.cos(i*1.33)*1.56,.46,.3+(i%3)*.1,.46,i%2?0x678499:0x889ca3);
+  cylinder(0,.22,0,1.68,.6,0xc3bda8,1.51);
+  for(let i=0;i<4;i++) cylinder(0,.91+i*.74,0,.72-.07*i,.75,i%2?red:white,.65-.07*i);
+  cylinder(0,3.54,0,.78,.17,navy); cylinder(0,3.95,0,.45,.73,0xffdf7e);
+  for(let i=0;i<8;i++) {
+    cylinder(Math.cos(i*.785)*.45,3.94,Math.sin(i*.785)*.45,.036,.79,navy);
+  }
+  cylinder(0,4.5,0,.71,.5,red,.09);
+  box(0,4.86,0,.06,.45,.06,navy);
+  const mesh=finish();mesh.position.set(x,0,z);
+}
+
+// The main quay, its approach roads and the two banks of the channel.
+export function district(parent:Parent) {
+  const {box,cylinder,rod,add,finish}=assembly(parent);
+  const paving=0xe2d6be, steel=0x66839a;
+  function quay(x:number,z:number,w:number,d:number) {
+    box(x,.12,z,w,.78,d,steel);
+    box(x,.55,z,w+.08,.12,d+.08,paving);
+    for(let i=1;i<w;i+=2) box(x-w/2+i,.4,z+d/2,.58,.64,.15,navy);
+  }
+  const trucks:((t:number)=>void)[]=[];
+  function road(x:number,z:number,length:number) {
+    box(x,.625,z,length,.03,2.3,0x8896a3);
+    for(let i=1;i<length;i+=2)box(x-length/2+i,.65,z,.9,.02,.07,white);
+    for(const dir of [-1,1]){
+      const count=dir===1?4:3;
+      const speed=dir*(1.45+Math.random()*.65);
+      for(let i=0;i<count;i++){
+        const truck=assembly(parent);
+        truck.box(0,1,0,1.67,.69,.73,[orange,blue,teal,red][i]);
+        truck.box(1.18,.99,0,.61,.64,.71,white);
+        truck.box(1.18,1.09,0,.63,.24,.73,glass);
+        for(const dx of [-.62,.61,1.22])truck.rod([dx,.78,-.4],[dx,.78,.4],.17,navy);
+        const vehicle=truck.finish();
+        vehicle.name='harbor-truck';
+        vehicle.rotation.y=dir>0?0:Math.PI;
+        const start=(i+Math.random()*.66)*length/count;
+        trucks.push(t=>vehicle.position.set(x+T.MathUtils.euclideanModulo(start+t*speed,length)-length/2,0,z+dir*.52));
+      }
+    }
+  }
+  function tanks(x:number,z:number,rows:number) {
+    for(let i=0;i<4;i++)for(let j=0;j<rows;j++){
+      const a=x+i*3.46,b=z+j*3.46;
+      cylinder(a,1.86,b,1.46,2.5,white);
+      cylinder(a,2.54,b,1.48,.17,teal);
+      cylinder(a,3.15,b,1.49,.18,0xd6e2df,1.18);
+      cylinder(a,3.3,b,.28,.13,steel);
+      rod([a,3.37,b],[a,3.37,b+1.6],.07,steel);
+      rod([a,.6,b+1.6],[a,3.4,b+1.6],.07,steel);
+    }
+  }
+  function mill(x:number,z:number) {
+    for(let i=0;i<3;i++){
+      const a=x+3.6*i,h=[4,6,3][i];
+      box(a,.61+h/2,z,3.52,h,4,i===1?steel:white);
+      box(a,h+.68,z,3.7,.18,4.2,0x48677f);
+      box(a,h+.97,z,1.9,.45,1.4,white);
+      for(let j=1;j<h;j++)box(a,.94+j,z+2,3.12,.36,.08,glass);
+      if(i===1) continue;
+      const top=10-i;
+      cylinder(a,top/2,z-2.7,.66,top,white,.38);
+      for(let j=0;j<3;j++) cylinder(a,top-.32-j*1.1,z-2.7,.415+j*.034,.56,red);
+      cylinder(a,top+.02,z-2.7,.31,.06,navy);
+    }
+  }
+  quay(0,-17,112,29);
+  road(0,-8.4,108);
+  tanks(-21,-15,2); tanks(10,-15,2);
+  for(const x of [-39,-5,28])mill(x,-13);
+  road(0,-19,108);
+  for(let i=-12;i<=12;i++){
+    const x=i*4.2,h=2+Math.sin(i*73)*1.4;
+    box(x,.61+h/2,-24,4,h,6,white);
+    box(x,h+.65,-24,4.12,.17,6.15,i%3?steel:teal);
+  }
+  // Finger piers with stacked freight, and a small sailing marina.
+  quay(-29,5,12,16); quay(30,4,14,14);
+  for(let i=0;i<6;i++)for(let j=0;j<7;j++){
+    const x=-33+i*1.72,z=-1+j*1.85;
+    for(let k=0;k<1+(i+j)%3;k++)
+      box(x,.98+k*.73,z,1.62,.69,1.16,[orange,teal,red,blue,gold][(i+3*j+k)%5]);
+  }
+  tanks(25,-.6,3);
+  for(let j=0;j<3;j++){
+    const z=1+j*4.5;
+    box(20,.28,z,6,.53,.52,0xb68a58);
+    for(let i=0;i<5;i++){
+      if(j===2 && i===0)continue; // Interactive Ch@tSea berth
+      const x=17.7+i*1.1;
+      box(x,.19,z+1.4,.73,.45,1.98,white,.18);
+      box(x,.44,z+1.4,.51,.12,1.12,i%2?blue:teal);
+      cylinder(x,1.41,z+1.4,.035,2,navy);
+      add(new T.ConeGeometry(.29,1.54,3),white,x+.14,1.38,z+1.4);
+    }
+  }
+  finish();
+  return (t:number)=>trucks.forEach(move=>move(t));
+}
+
+function nearBank(parent:Parent) {
+  const {box,cylinder,finish}=assembly(parent);
+  box(0,.12,0,108,.83,20,0x75899a);
+  box(0,.59,0,108,.14,20,0xdbcdb2);
+  box(0,.68,-8,108,.04,2,0x838e98);
+  for(let i=-26;i<=26;i++)box(i*2,.72,-8,.89,.02,.09,white);
+  for(let i=-11;i<=11;i++)for(let j=0;j<3;j++){
+    const x=i*4.35,z=j*4.4-4.4;
+    cylinder(x,2.1,z,1.93,2.9,white);
+    cylinder(x,3.55,z,1.98,.38,0xd6e1e2,1.28);
+    cylinder(x,3.79,z,.33,.14,navy);
+  }
+  finish();
+}
+
+// The link is built once in local coordinates, then aligned with its moving
+// endpoints. Both packets follow the very same curve as the visible arc.
+function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:number,logo:T.Sprite) {
+  const path=new T.QuadraticBezierCurve3(vec(0,0,0),vec(5,4,phase?3:-3),vec(10,0,0));
+  const arc=new T.Mesh(new T.TubeGeometry(path,36,.069,6,false),new T.MeshBasicMaterial({color}));
+  arc.matrixAutoUpdate=false;
+  const packets=[0xffffff,0xffbc18].map(c=>{
+    const dot=new T.Mesh(new T.SphereGeometry(.21,12,8),new T.MeshBasicMaterial({color:c}));
+    parent.add(dot);
+    return dot;
+  });
+  parent.add(arc,logo);
+  // Match the tube segments when measuring the projected length of this link.
+  const samples=path.getSpacedPoints(36);
+  const lengths=new Float32Array(samples.length);
+  const clip=new T.Matrix4(),prev=new T.Vector3(),point=new T.Vector3();
+  function placeLogo(view:T.Matrix4){
+    clip.multiplyMatrices(view,arc.matrixWorld);
+    samples.forEach((p,i)=>{
+      point.copy(p).applyMatrix4(clip);
+      point.z=0;
+      if(i)lengths[i]=lengths[i-1]+point.distanceTo(prev);
+      prev.copy(point);
+    });
+    const half=lengths[lengths.length-1]/2;
+    const j=lengths.findIndex(length=>length>=half);
+    if(j>0)logo.position.copy(samples[j-1]).lerp(samples[j],(half-lengths[j-1])/(lengths[j]-lengths[j-1])).applyMatrix4(arc.matrix);
+  }
+  const d=new T.Vector3();
+  function update(time:number){
+    d.subVectors(to,from);
+    const width=Math.hypot(d.x,d.z);
+    // Bow the links apart as the ships trade places so both logos stay readable.
+    const side=phase?-1:1;
+    const bend=Math.max(d.z/width,(2.45-side*(to.x-1)*.31)/1.45);
+    arc.matrix.set(d.x/10,0,-bend,from.x,
+                   d.y/10,1,0,from.y,
+                   d.z/10,0,d.x/width,from.z,
+                   0,0,0,1);
+    arc.matrixWorldNeedsUpdate=true;
+
+    packets.forEach((dot,i)=>{
+      const u=(time*.43+phase+i*.32)%1;
+      path.getPoint(i?1-u:u,dot.position).applyMatrix4(arc.matrix);
+    });
+  }
+  return {update,placeLogo};
+}
+
+function portControl(parent:Parent,pier:Parent,logos:T.Sprite[]) {
+  // Keep the shore station selectable as part of Standard while anchoring it
+  // to the same inland plot on both layouts.
+  const base=new T.Group();parent.add(base);
+  const tower=assembly(base);
+  const x=0,z=0;
+  tower.box(x,.58,z,4.12,.16,3.5,0xe2d6be);
+  tower.box(x,1.29,z,3.18,1.28,2.36,white,.09);
+  tower.box(x,1.52,z,3.21,.38,2.39,glass);
+  tower.box(x,1.98,z,3.4,.15,2.55,teal);
+  tower.cylinder(x,2.48,z,.82,.92,white,.98);
+  tower.cylinder(x,2.98,z,1.38,.23,navy);
+  tower.cylinder(x,3.45,z,1.22,.76,glass,1.48);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,dx=Math.cos(a),dz=Math.sin(a);
+    tower.rod([x+1.22*dx,3.07,z+1.22*dz],[x+1.48*dx,3.84,z+1.48*dz],.041,white);
+  }
+  tower.cylinder(x,3.91,z,1.58,.19,white);
+  tower.cylinder(x,4.04,z,1.37,.09,orange);
+  tower.cylinder(x,4.53,z,.065,1,navy);
+  tower.ball(x,5.04,z,.17,.17,.17,gold);
+  tower.finish();
+  const radar=assembly(base);
+  radar.box(0,0,0,1.6,.14,.19,white);
+  radar.box(0,0,0,.35,.24,.31,teal);
+  const aerial=radar.finish();aerial.position.set(x,4.6,z);
+
+  const zone=new T.Mesh(new T.CircleGeometry(1,80),new T.MeshBasicMaterial({
+    color:0x23ffac,transparent:true,opacity:.36,depthWrite:false
+  }));
+  zone.rotation.x=-Math.PI/2;zone.scale.set(7.44,5.16,1);zone.position.set(1,.035,1);
+  parent.add(zone);
+  const boundary=assembly(parent);
+  for(let i=0;i<56;i++){
+    const a=i*Math.PI/28,b=a+.079;
+    boundary.rod([1+7.44*Math.cos(a),.064,1+5.16*Math.sin(a)],
+      [1+7.44*Math.cos(b),.064,1+5.16*Math.sin(b)],.045,0xcbffdf);
+  }
+  const rim=boundary.finish();rim.castShadow=false;
+  const station=vec(x,5.04,z);
+  const craft=[0,Math.PI].map((phase,i)=>{
+    const vessel=new T.Group();parent.add(vessel);
+    const hull=ship(vessel,0,0,i?.74:.83,0,i?orange:blue,i?'tug':'ferry');
+    const wake=assembly(vessel);
+    for(const side of [-1,1])for(let n=0;n<9;n++){
+      wake.box(-2.1-n*.22,.025,side*(.65+n*.055),.15,.01,.043,white);
+    }
+    wake.finish().castShadow=false;
+    const node=new T.Mesh(new T.SphereGeometry(.17,12,8),new T.MeshBasicMaterial({color:0xffdf52}));
+    parent.add(node);
+    return {node,update(t:number) {
+      const a=t*.16+phase+.18;
+      vessel.position.set(1+5*Math.cos(a),0,1+3.33*Math.sin(a));
+      vessel.rotation.y=Math.atan2(-3.33*Math.cos(a),-5*Math.sin(a));
+      hull.position.y=.04*Math.sin(2*t+phase);
+      node.position.copy(vessel.position);node.position.y=2.28+hull.position.y;
+    }};
+  });
+  const links=craft.map(({node},i)=>dataLink(parent,station,node.position,i?0xffe476:0xb1ffff,i*.48,logos[i]));
+  function update(t:number){
+    // Anchor the control tower to the quay independently of the patrol scale.
+    base.position.set(0,0,-3.7).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position).divide(parent.scale);
+    base.quaternion.copy(pier.quaternion);
+    base.scale.setScalar(1.45/parent.scale.x);
+    station.copy(base.position);station.y+=5.04*base.scale.y;
+    aerial.rotation.y=t*1.55;
+    craft.forEach(c=>c.update(t));
+    links.forEach(link=>link.update(t));
+  }
+  return {update,links};
+}
+
+function gulls(scene:Parent) {
+  return [[-11,10],[9,9],[24,6],[-21,12],[3,4]].map(([x,z],i)=>{
+    const flock=new T.Group();scene.add(flock);
+    const body=assembly(flock);
+    const wings:T.Mesh[]=[];
+    for(let j=0;j<3;j++){
+      const dx=j*1.37,dz=j%2?1.08:0;
+      body.ball(dx,0,dz,.094,.102,.28,white);
+      body.box(dx,0,dz+.29,.06,.05,.14,gold);
+      for(const side of [-1,1]){
+        const wing=assembly(flock);
+        wing.rod([0,0,0],[side*.31,.16,0],.053,white);
+        wing.rod([side*.31,.16,0],[side*.55,.09,-.06],.044,white);
+        wing.rod([side*.55,.09,-.06],[side*.68,.04,-.11],.032,navy);
+        const mesh=wing.finish();mesh.position.set(dx,0,dz);wings.push(mesh);
+      }
+    }
+    body.finish();
+    return (t:number)=>{
+      const a=t*.25+i*1.65;
+      flock.position.set(x+3.4*Math.cos(a),2.6+i*.29+.32*Math.sin(a*3),z+2.35*Math.sin(a));
+      flock.rotation.y=Math.atan2(-3.4*Math.sin(a),2.35*Math.cos(a));
+      wings.forEach((wing,k)=>wing.rotation.z=(k%2?1:-1)*.53*Math.sin(t*5+i+Math.floor(k/2)));
+    };
+  });
+}
+
+export function buildHarbor(scene:T.Scene,refresh:()=>void) {
+  const stages=Array.from({length:3},(_,i)=>{
+    const g=new T.Group();g.userData.stage=i;scene.add(g);return g;
+  });
+  const [research,standard,product]=stages;
+  const ships=[ship(research,0,-.56,1.26,.22,navy,'training')];
+  const practice=training(ships[0]);
+  const deckTarget=vec(-.56,1.123,.42);
+  const pier=new T.Group();scene.add(pier);waterfront(pier);
+  const watch=whaleWatch(product,pier,refresh);
+  standard.scale.setScalar(.84);
+  const mcp=new T.TextureLoader().load('/images/e2e/mcp.png',refresh);
+  mcp.colorSpace=T.SRGBColorSpace;
+  const material=new T.SpriteMaterial({map:mcp,depthTest:false,depthWrite:false,transparent:true});
+  const logos=Array.from({length:2},()=>{
+    const logo=new T.Sprite(material);
+    logo.renderOrder=10;
+    return logo;
+  });
+  const control=portControl(standard,pier,logos);
+  const trucks=district(pier);
+  const bank=new T.Group();scene.add(bank);nearBank(bank);
+  // Keep the moored vessels aligned with the piers in both layouts.
+  for(const [x,z,scale,color] of [[-17,4.18,1.21,teal],[-8,4.24,1.39,red],[1,4.2,1.29,navy],[10,4.1,1.12,blue],[-29,14.56,1.48,navy],[30,12.56,1.35,red]]) {
+    ships.push(ship(pier,x,z,scale,0,color,'cargo'));
+  }
+  let portrait=false;
+  const lanes=[[-7,1.15,orange],[28,1.15,red],[7,-.89,navy],[-32,-.89,teal]].map(([start,speed,color])=>{
+    const vessel=new T.Group();scene.add(vessel);
+    ships.push(ship(vessel,0,0,speed>0?.62:.95,0,color,speed>0?'tug':'ferry'));
+    const trail=assembly(vessel);
+    for(const side of [-1,1])for(let i=0;i<12;i++){
+      const x=-1.5-i*.32,z=side*(.47+i*.068);
+      trail.box(x,.021,z,.23,.01,.046,i%2?0xb9ece9:white);
+    }
+    const wake=trail.finish();wake.castShadow=false;
+    return (t:number)=>{
+      const loop=portrait?46:120;
+      const origin=portrait?start*.35:start;
+      const x=T.MathUtils.euclideanModulo(origin+speed*t+loop/2,loop)-loop/2;
+      const {z,yaw}=harborCourse(x,speed>0,portrait);
+      vessel.position.set(x,0,z);
+      vessel.rotation.y=yaw;
+      wake.scale.z=1+.09*Math.sin(t*3);
+    };
+  });
+  const light=new T.Group();scene.add(light);beacon(light,0,0);
+  const wave=assembly(scene);
+  let seed=142;
+  function random(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  for(let i=0;i<2450;i++){
+    const x=random()*86-43,z=random()*64-32;
+    wave.box(x,.011,z,.08+random()*.48,.01,.018+random()*.033,[0x62c6cc,0x95e6df,0x47bbc7,0xc1f7eb][i%4]);
+    if(i%5===0)wave.box(x+.17,.01,z+.09,.18,.01,.022,0x98e6df);
+  }
+  const shimmer=wave.finish();shimmer.castShadow=false;
+  const flocks=gulls(scene);
+  function layout(vertical:boolean) {
+    research.position.set(vertical?-4:-16,0,vertical?-13:4);
+    // Keep the three navigation anchors balanced, with open water between
+    // the patrol boundary (right edge x=5.33) and radar (left edge x=6.82).
+    standard.position.set(vertical?0:-1.8,0,vertical?0:1.6);
+    product.position.set(vertical?-3:16,0,vertical?18:6);
+    pier.position.set(0,0,vertical?-25:-14);pier.rotation.y=.16;
+    bank.position.set(0,0,vertical?39:34);bank.rotation.y=-.19;
+    portrait=vertical;
+    light.position.set(vertical?7:13,0,vertical?-13:-5.6);
+  }
+  function animate(t:number) {
+    ships.forEach((s,i)=>{s.position.y=.036*Math.sin(t*1.3+i);s.rotation.x=.021*Math.sin(t+i);});
+    trucks(t);
+    control.update(t);
+    practice(t);
+    lanes.forEach(move=>move(t));
+    watch.update(t);
+    shimmer.position.x=.23*Math.sin(t*.64);
+    flocks.forEach(fly=>fly(t));
+  }
+  const aimAtDeck=(point:T.Vector3)=>ships[0].localToWorld(point.copy(deckTarget));
+  function overlay(active:number,camera:T.OrthographicCamera,pixelsPerUnit:number,logoScale:number){
+    if(active<0 || active===1){
+      standard.updateMatrixWorld(true);
+      // Orthographic camera coordinates have equal X and Y scale in pixels.
+      control.links.forEach(link=>link.placeLogo(camera.matrixWorldInverse));
+    }
+    const width=logoScale*T.MathUtils.clamp(3.45*standard.scale.x*pixelsPerUnit,34,84);
+    for(const logo of logos){
+      logo.visible=active<0 || active===1;
+      logo.scale.set(1,369/529,1).multiplyScalar(width/(standard.scale.x*pixelsPerUnit));
+    }
+  }
+  function dispose(){material.dispose();mcp.dispose();}
+  return {stages,layout,animate,aimAtDeck,overlay,dispose,observation:watch.observation};
+}

@@ -10,6 +10,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   const water=new T.Mesh(new T.PlaneGeometry(280,280),new T.MeshStandardMaterial({color:0x36b5c2,roughness:.73}));
   // Broad depth bands and small wind ripples, in world coordinates.
   const clock={value:0};
+  const start=performance.now();
   water.material.onBeforeCompile=shader=>{
     shader.uniforms.harborTime=clock;
     shader.vertexShader='varying vec2 seaPos;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n seaPos=position.xy;');
@@ -63,14 +64,15 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     const instant=motion.matches||!zoom;
     const blend=instant?1:1-Math.exp(-dt/88);
     harbor.layout(vertical);
-    clock.value=motion.matches?0:now/1000;
+    clock.value=motion.matches?0:(now-start)/1000;
     harbor.animate(clock.value);
     const overview=vertical?Math.max(39,20/aspect):Math.max(38,72/aspect);
-    const detail=active===0?Math.max(1.12,1.47/aspect):Math.max(6.15,(active===1?8.55:8.05)/aspect);
+    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(13.2,18.6/aspect):Math.max(6.15,8.05/aspect);
     if(active===0)harbor.aimAtDeck(dest);
     else if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=1.26;
+      if(active===1 && vertical) dest.z-=1.5;
     } else dest.set(0,0,vertical?1:-5.4);
     center.lerp(dest,blend);
     // Settle over the selected vessel just ahead of the zoom, keeping it in frame.
@@ -85,7 +87,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
 
     if(!focused) labels.forEach((el,i)=>{
       const point=harbor.stages[i].position.clone();
-      point.z+=[2.3,4.1,3.7][i];
+      point.z+=[2.3,7.05,3.7][i];
       if(vertical && i===0) point.x-=.7;
       point.project(camera);
       const margin=labelWidths[i]/2+6;

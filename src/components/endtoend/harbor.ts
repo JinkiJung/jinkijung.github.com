@@ -1,3 +1,4 @@
+import { mountChart } from './harborMap';
 import * as T from 'three';
 import { buildHarbor } from './harborModels';
 
@@ -44,7 +45,9 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   scene.add(sun);
-  const harbor=buildHarbor(scene);
+  let disposed=false;
+  const harbor=buildHarbor(scene,()=>{if(!disposed)request();});
+  const chart=mountChart(host);
   host.prepend(canvas);
   const labels=Array.from(host.querySelectorAll<HTMLElement>('.harbor-pin'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,15 +66,17 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     const focused=active>=0;
     const instant=motion.matches||!zoom;
     const blend=instant?1:1-Math.exp(-dt/88);
-    harbor.layout(vertical);
+    harbor.layout(vertical && active!==2);
     clock.value=motion.matches?0:(now-start)/1000;
     harbor.animate(clock.value);
+    chart.update(harbor.observation,clock.value,active===2);
     const overview=vertical?Math.max(45,20/aspect):Math.max(38,72/aspect);
-    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(6.15,8.05/aspect);
+    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(15.5,20.5/aspect);
     if(active===0)harbor.aimAtDeck(dest);
     else if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=1.26;
+      if(active===2)dest.set(14.35,1,1);
       if(active===1) {
         dest.z=vertical?-11.3:-5;
         dest.y=3.5;
@@ -92,6 +97,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
       const point=harbor.stages[i].position.clone();
       point.z+=[2.3,7.05,3.7][i];
       if(vertical && i===0) point.x-=.7;
+      if(vertical && i===1) point.x-=4.9;
       point.project(camera);
       const margin=labelWidths[i]/2+6;
       el.style.left=T.MathUtils.clamp((point.x+1)*width/2,margin,width-margin)+'px';
@@ -148,6 +154,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
       request();
     },
     dispose(){
+      disposed=true;chart.dispose();
       resize.disconnect();observer.disconnect();cancelAnimationFrame(frame);
       motion.removeEventListener('change',request);
       scene.traverse(obj=>{

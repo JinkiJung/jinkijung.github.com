@@ -6,8 +6,8 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
   const scene=new T.Scene();
-  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,120);
-  const water=new T.Mesh(new T.PlaneGeometry(140,140),new T.MeshStandardMaterial({color:0x36b5c2,roughness:.73}));
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,180);
+  const water=new T.Mesh(new T.PlaneGeometry(280,280),new T.MeshStandardMaterial({color:0x36b5c2,roughness:.73}));
   // Broad depth bands and small wind ripples, in world coordinates.
   const clock={value:0};
   water.material.onBeforeCompile=shader=>{
@@ -36,9 +36,9 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   water.rotation.x=-Math.PI/2;water.receiveShadow=true;
   scene.add(water,new T.HemisphereLight(0xfffafa,0xb3d2f1,1.72));
   const sun=new T.DirectionalLight(0xffefd3,2.17);
-  sun.position.set(-11,19,7);
+  sun.position.set(-24,42,15);
   sun.castShadow=true;
-  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.1,far:60});
+  Object.assign(sun.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:.1,far:105});
   sun.shadow.mapSize.set(2048,2048); sun.shadow.normalBias=.025;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -48,7 +48,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   const labels=Array.from(host.querySelectorAll<HTMLElement>('.harbor-pin'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let active=-1, vertical=false, width=1,height=1, frame=0,visible=false, last=0;
-  let zoom=0, angle=0, targetAngle=0, spread=0, lastStage=0;
+  let zoom=0, angle=0, targetAngle=0, elevation=.56;
   const center=new T.Vector3(), dest=new T.Vector3();
   const labelWidths=labels.map(el=>el.offsetWidth);
   const pointer=new T.Vector2(),ray=new T.Raycaster();
@@ -60,18 +60,23 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     last=now;
     const aspect=width/height;
     const focused=active>=0;
-    const blend=motion.matches||!zoom?1:1-Math.exp(-dt/115);
-    spread+=((focused?1:0)-spread)*blend;
-    harbor.layout(vertical,lastStage,spread);
-    const size=focused?Math.max(6.6,9.05/aspect):vertical?Math.max(20.6,11.6/aspect):Math.max(11.95,25.4/aspect);
+    const instant=motion.matches||!zoom;
+    const blend=instant?1:1-Math.exp(-dt/88);
+    harbor.layout(vertical);
+    const overview=vertical?Math.max(39,20/aspect):Math.max(38,72/aspect);
+    const detail=Math.max(active===0?5.5:6.15,(active===1?8.55:8.05)/aspect);
     if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=active===0?1:1.26;
       dest.z+=active===0?.55:0;
-    } else dest.set(0,vertical?.05:.38,vertical?2.84:0);
-    center.lerp(dest,blend);zoom+=(size-zoom)*blend;angle+=(targetAngle-angle)*blend;
-    const elevation=.67;
-    offset.setFromSphericalCoords(45,Math.PI/2-elevation,angle);
+    } else dest.set(0,0,vertical?1:-5.4);
+    center.lerp(dest,blend);
+    // Settle over the selected vessel just ahead of the zoom, keeping it in frame.
+    const size=focused?detail:overview;
+    zoom=instant?size:zoom*Math.pow(size/zoom,1-Math.exp(-dt/123));
+    angle+=(targetAngle-angle)*blend;
+    elevation+=((focused?.67:.56)-elevation)*blend;
+    offset.setFromSphericalCoords(78,Math.PI/2-elevation,angle);
     camera.position.copy(center).add(offset);camera.lookAt(center);
     camera.top=zoom/2;camera.bottom=-zoom/2;camera.left=-zoom*aspect/2;camera.right=-camera.left;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -79,7 +84,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     harbor.animate(clock.value);
     if(!focused) labels.forEach((el,i)=>{
       const point=harbor.stages[i].position.clone();
-      point.z+=[3.57,3.17,2.43][i];
+      point.z+=[4.5,4.1,3.7][i];
       if(vertical && i===0) point.x-=.7;
       point.project(camera);
       const margin=labelWidths[i]/2+6;
@@ -133,7 +138,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   motion.addEventListener('change',request);
   return {
     focus(i:number){
-      active=i;if(i>=0) lastStage=i;targetAngle=i===0?-.14:0;
+      active=i;targetAngle=i===0?-.14:0;
       request();
     },
     dispose(){

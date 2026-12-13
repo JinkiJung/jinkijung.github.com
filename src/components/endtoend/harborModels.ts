@@ -242,6 +242,98 @@ function beacon(parent:Parent,x:number,z:number) {
   const mesh=finish();mesh.position.set(x,0,z);
 }
 
+// The main quay, its approach roads and the two banks of the channel.
+function district(parent:Parent) {
+  const {box,cylinder,rod,add,finish}=assembly(parent);
+  const paving=0xe2d6be, steel=0x66839a;
+  function quay(x:number,z:number,w:number,d:number) {
+    box(x,.12,z,w,.78,d,steel);
+    box(x,.55,z,w+.08,.12,d+.08,paving);
+    for(let i=1;i<w;i+=2) box(x-w/2+i,.4,z+d/2,.58,.64,.15,navy);
+  }
+  function road(x:number,z:number,length:number) {
+    box(x,.625,z,length,.03,2.3,0x8896a3);
+    for(let i=1;i<length;i+=2)box(x-length/2+i,.65,z,.9,.02,.07,white);
+    for(let i=3;i<length-2;i+=9){
+      const tx=x-length/2+i;
+      box(tx,1,z+.52,1.67,.69,.73,i%2?orange:blue);
+      box(tx+1.18,.99,z+.52,.61,.64,.71,white);
+      box(tx+1.18,1.09,z+.52,.63,.24,.73,glass);
+      for(const dx of [-.62,.61,1.22])rod([tx+dx,.78,z+.12],[tx+dx,.78,z+.92],.17,navy);
+    }
+  }
+  function tanks(x:number,z:number,rows:number) {
+    for(let i=0;i<4;i++)for(let j=0;j<rows;j++){
+      const a=x+i*3.46,b=z+j*3.46;
+      cylinder(a,1.86,b,1.46,2.5,white);
+      cylinder(a,2.54,b,1.48,.17,teal);
+      cylinder(a,3.15,b,1.49,.18,0xd6e2df,1.18);
+      cylinder(a,3.3,b,.28,.13,steel);
+      rod([a,3.37,b],[a,3.37,b+1.6],.07,steel);
+      rod([a,.6,b+1.6],[a,3.4,b+1.6],.07,steel);
+    }
+  }
+  function mill(x:number,z:number) {
+    for(let i=0;i<3;i++){
+      const a=x+3.6*i,h=[4,6,3][i];
+      box(a,.61+h/2,z,3.52,h,4,i===1?steel:white);
+      box(a,h+.68,z,3.7,.18,4.2,0x48677f);
+      box(a,h+.97,z,1.9,.45,1.4,white);
+      for(let j=1;j<h;j++)box(a,.94+j,z+2,3.12,.36,.08,glass);
+      if(i===1) continue;
+      const top=10-i;
+      cylinder(a,top/2,z-2.7,.66,top,white,.38);
+      for(let j=0;j<3;j++) cylinder(a,top-.32-j*1.1,z-2.7,.415+j*.034,.56,red);
+      cylinder(a,top+.02,z-2.7,.31,.06,navy);
+    }
+  }
+  quay(0,-17,112,29);
+  road(0,-8.4,108);
+  tanks(-21,-15,2); mill(-5,-13); tanks(10,-15,2);
+  for(const x of [-39,28])mill(x,-9);
+  road(0,-19,108);
+  for(let i=-12;i<=12;i++){
+    const x=i*4.2,h=2+Math.sin(i*73)*1.4;
+    box(x,.61+h/2,-24,4,h,6,white);
+    box(x,h+.65,-24,4.12,.17,6.15,i%3?steel:teal);
+  }
+  // Finger piers with stacked freight, and a small sailing marina.
+  quay(-29,5,12,16); quay(30,4,14,14);
+  for(let i=0;i<6;i++)for(let j=0;j<7;j++){
+    const x=-33+i*1.72,z=-1+j*1.85;
+    for(let k=0;k<1+(i+j)%3;k++)
+      box(x,.98+k*.73,z,1.62,.69,1.16,[orange,teal,red,blue,gold][(i+3*j+k)%5]);
+  }
+  tanks(25,-.6,3);
+  for(let j=0;j<3;j++){
+    const z=1+j*4.5;
+    box(20,.28,z,6,.53,.52,0xb68a58);
+    for(let i=0;i<5;i++){
+      const x=17.7+i*1.1;
+      box(x,.19,z+1.4,.73,.45,1.98,white,.18);
+      box(x,.44,z+1.4,.51,.12,1.12,i%2?blue:teal);
+      cylinder(x,1.41,z+1.4,.035,2,navy);
+      add(new T.ConeGeometry(.29,1.54,3),white,x+.14,1.38,z+1.4);
+    }
+  }
+  finish();
+}
+
+function nearBank(parent:Parent) {
+  const {box,cylinder,finish}=assembly(parent);
+  box(0,.12,0,108,.83,20,0x75899a);
+  box(0,.59,0,108,.14,20,0xdbcdb2);
+  box(0,.68,-8,108,.04,2,0x838e98);
+  for(let i=-26;i<=26;i++)box(i*2,.72,-8,.89,.02,.09,white);
+  for(let i=-11;i<=11;i++)for(let j=0;j<3;j++){
+    const x=i*4.35,z=j*4.4-4.4;
+    cylinder(x,2.1,z,1.93,2.9,white);
+    cylinder(x,3.55,z,1.98,.38,0xd6e1e2,1.28);
+    cylinder(x,3.79,z,.33,.14,navy);
+  }
+  finish();
+}
+
 export function buildHarbor(scene:T.Scene) {
   const stages=Array.from({length:3},(_,i)=>{
     const g=new T.Group();g.userData.stage=i;scene.add(g);return g;
@@ -278,13 +370,20 @@ export function buildHarbor(scene:T.Scene) {
     phones.push(phone(product,x,z));
     connect(product,vec(x,2.58,z),vec(-x,2.58,-z),side*.98,0xfaffea);
   }
-  const pier=new T.Group();scene.add(pier);waterfront(pier);
+  const pier=new T.Group();scene.add(pier);waterfront(pier);district(pier);
+  const bank=new T.Group();scene.add(bank);nearBank(bank);
+  const traffic=new T.Group();scene.add(traffic);
+  ships.push(ship(traffic,-26,8,.86,1.2,red,'ferry'),
+    ship(traffic,26,12,1.26,2.94,teal,'cargo'),
+    ship(traffic,-7,15,.68,.3,orange,'tug'),
+    ship(traffic,6,17,1.04,2.98,navy,'cargo'),
+    ship(traffic,-14,-6,.72,.16,blue,'ferry'));
   const light=new T.Group();scene.add(light);beacon(light,0,0);
   const wave=assembly(scene);
   let seed=142;
   function random(){seed=(seed*16807)%2147483647;return seed/2147483647;}
-  for(let i=0;i<1280;i++){
-    const x=random()*56-28,z=random()*48-24;
+  for(let i=0;i<2450;i++){
+    const x=random()*86-43,z=random()*64-32;
     wave.box(x,.011,z,.08+random()*.48,.01,.018+random()*.033,[0x62c6cc,0x95e6df,0x47bbc7,0xc1f7eb][i%4]);
     if(i%5===0)wave.box(x+.17,.01,z+.09,.18,.01,.022,0x98e6df);
   }
@@ -297,21 +396,14 @@ export function buildHarbor(scene:T.Scene) {
     }
   }
   const flock=birds.finish();
-  function layout(vertical:boolean,focus:number,spread:number) {
-    research.position.set(vertical?-1.25:-7.87,0,vertical?-6.3:2.15);
-    standard.position.set(vertical?1.18:0,0,vertical?2.73:-1.32);
-    product.position.set(vertical?-.98:7.83,0,vertical?13.32:3.35);
-    standard.scale.setScalar(vertical?.9:.94);
-    stages.forEach((stage,i)=>{
-      if (i!==focus) {
-        const distance=(i-focus)*12*spread;
-        if (vertical) stage.position.z+=distance;
-        else stage.position.x+=distance;
-      }
-    });
-    pier.position.set(0,0,vertical?-13.65:-9.6);pier.rotation.y=-.1;
-    light.position.set(vertical?4:10.55,0,vertical?-6.38:-4.8);
-    light.scale.setScalar(vertical?.68:.88);
+  function layout(vertical:boolean) {
+    research.position.set(vertical?-4:-16,0,vertical?-13:4);
+    standard.position.set(vertical?3:0,0,vertical?1:-3);
+    product.position.set(vertical?-3:16,0,vertical?15:6);
+    pier.position.set(0,0,vertical?-25:-14);pier.rotation.y=.16;
+    bank.position.set(0,0,vertical?39:34);bank.rotation.y=-.19;
+    traffic.visible=!vertical;
+    light.position.set(vertical?7:11,0,vertical?-13:-7);
   }
   function animate(t:number) {
     ships.forEach((s,i)=>{s.position.y=.036*Math.sin(t*1.3+i);s.rotation.x=.021*Math.sin(t+i);});

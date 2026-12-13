@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { INTRO, STAGES, type Link, type Stage } from "./data";
 
-const IMG_RATIO = 1536 / 1024;
-
-// Where each stage's scene sits in voyage.jpg, in % of the image width.
-const ZONES: Record<Stage["id"], [number, number]> = {
-  research: [0, 31],
-  standard: [32, 68],
-  product:  [69, 100],
-};
-
 function Links({ links }: { links: Link[] }) {
   return (
     <span className="e2e-links">
@@ -54,85 +45,77 @@ function StageText({ stage }: { stage: Stage }) {
   );
 }
 
-// The whole illustrated route stays on screen; the text below follows the scene you pick.
+type Harbor = ReturnType<typeof import("./harbor").mountHarbor>;
+
 export default function Voyage() {
-  const [active, setActive] = useState<Stage["id"] | null>(null);
-  const stage = STAGES.find((s) => s.id === active);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState({ w: 0, h: 0 });
-
-  // Fit the 3:2 image inside the available area so the zones line up with it.
+  const [active, setActive] = useState(-1);
+  const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<Harbor>();
+  const stage = STAGES[active];
+  const close = useRef<HTMLButtonElement>(null);
+  const pins = useRef<HTMLButtonElement[]>([]);
   useEffect(() => {
-    const el = frameRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      const w = Math.min(width, height * IMG_RATIO);
-      setBox({ w, h: w / IMG_RATIO });
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
+    let disposed = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      import("./harbor").then(({ mountHarbor }) => {
+        if (disposed) return;
+        view.current = mountHarbor(host.current!, setActive);
+        setStatus("ready");
+      }).catch(() => { if (!disposed) setStatus("fallback"); });
+    }, { rootMargin: "400px" });
+    observer.observe(host.current!);
+    return () => {
+      disposed = true;
+      observer.disconnect();
+      view.current?.dispose();
+      view.current = undefined;
+    };
   }, []);
-
-  const steps: (Stage["id"] | null)[] = [null, ...STAGES.map((s) => s.id)];
-
+  useEffect(() => { view.current?.focus(active); }, [active, status]);
+  useEffect(() => {
+    if (active < 0) return;
+    if (!document.activeElement?.closest(".harbor-pane nav")) close.current?.focus({ preventScroll: true });
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !host.current?.closest("[inert]")) overview();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [active]);
+  function overview() {
+    setActive(-1);
+    requestAnimationFrame(() => pins.current[active]?.focus({ preventScroll: true }));
+  }
   return (
-    <div className="e2e-voyage">
-      <div className="e2e-voyage-frame" ref={frameRef}>
-        <div className="e2e-voyage-img" style={{ width: box.w, height: box.h }}>
-          <img src="/images/e2e/voyage.jpg" alt="A route from a lighthouse, through a connected harbor, to a phone on a ship's bridge" />
-          {STAGES.map((s) => {
-            const [x0, x1] = ZONES[s.id];
-            const dim = active !== null && active !== s.id;
-            return (
-              <button
-                key={s.id}
-                className={`e2e-zone${dim ? " is-dim" : ""}${active === s.id ? " is-active" : ""}`}
-                style={{ left: `${x0}%`, width: `${x1 - x0}%` }}
-                onClick={() => setActive(active === s.id ? null : s.id)}
-                aria-label={`${s.name} stage`}
-              >
-                <span className="e2e-zone-label">
-                  <span className="e2e-zone-step">{s.step}</span> {s.name}
-                  <span className="e2e-zone-org"> · {s.org}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="wf-detail e2e-voyage-detail">
-        <div className="e2e-detail-reference" aria-hidden="true">
-          <StageText stage={STAGES.find(s => s.id === "standard")!} />
-        </div>
-        <div className="e2e-detail-content">
-        {stage ? (
-          <StageText stage={stage} />
-        ) : (
-          <div className="e2e-text">
-            <div className="e2e-text-head">
-              <span className="wf-detail-label">{INTRO.eyebrow} · tap a scene</span>
-              <h2 className="e2e-text-title">{INTRO.title}</h2>
-            </div>
-            <div className="e2e-text-body">
-              <div className="e2e-paras"><p>{INTRO.body}</p></div>
-            </div>
-          </div>
-        )}
-        </div>
-      </div>
-
-      <div className="wf-indicators">
-        {steps.map((id) => (
-          <button
-            key={id ?? "route"}
-            className={`wf-indicator ${active === id ? "is-active" : ""}`}
-            onClick={() => setActive(id)}
-            aria-label={id ? `${id} stage` : "Route"}
-          />
+    <div className={`harbor${stage ? " is-focused" : ""} is-${status}`}>
+      <div className="e2e-voyage-frame" ref={host} role="group" aria-label="Explore the miniature harbor">
+        {status === "loading" && <span role="status">Loading harbor…</span>}
+        {status === "fallback" && <img src="/images/e2e/voyage.jpg" alt="Maritime research, connected ships and mobile messaging" />}
+        {STAGES.map((item, i) => (
+          <button className="harbor-pin" key={item.id} hidden={!!stage}
+            ref={node => { if (node) pins.current[i] = node; }}
+            onClick={() => setActive(i)} aria-label={item.name + " stage"}>
+            <span>{item.step}</span>{item.name}<b aria-hidden="true">↗</b>
+          </button>
         ))}
+        {status === "ready" && <span className="harbor-hint">↔ &nbsp;Drag to rotate</span>}
+        {stage && <button ref={close} className="harbor-back" onClick={overview}>← &nbsp;All scenes</button>}
       </div>
+      {stage ? (
+        <aside className="harbor-pane" aria-label={stage.name}>
+          <nav aria-label="Maritime work">
+            {STAGES.map((s,i) => <button key={s.id} aria-pressed={i===active} onClick={() => setActive(i)}>{s.name}</button>)}
+          </nav>
+          <StageText stage={stage} />
+        </aside>
+      ) : (
+        <div className="harbor-intro">
+          <h2 className="e2e-text-title">{INTRO.title}</h2>
+          <p>{INTRO.body}</p>
+        </div>
+      )}
     </div>
   );
 }

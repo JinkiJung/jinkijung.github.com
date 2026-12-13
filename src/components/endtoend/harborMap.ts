@@ -11,7 +11,32 @@ export type Observation = {
   pierZ: number;
 };
 
-// Pixels in the supplied phone capture. Project world X/Z directly onto the chart.
+// Decorative controls on the miniature phone. The whole device toggles zoom.
+const controls = [
+  new Path2D('M-21 -9 Q-11 -18 0 -9 T21 -9 M-21 5 Q-11 -4 0 5 T21 5 M-21 19 Q-11 10 0 19 T21 19'),
+  new Path2D('M18 -21 L7 6 L-18 21 L-7 -6 Z M-7 -6 L7 6'),
+  new Path2D('M-20 19 L-17 8 A23 18 0 1 1 -6 14 Z M-9 -5 H9 M-9 3 H3'),
+];
+const whale = new Path2D('M-23 -3 Q-12 -15 1 -5 Q12 5 15 -5 Q6 -7 7 -16 Q15 -16 18 -11 Q21 -17 27 -16 Q27 -7 20 -5 Q17 15 -4 14 Q-21 13 -23 -3 Z');
+
+function drawControls(ctx:CanvasRenderingContext2D) {
+  ctx.save();
+  ctx.fillStyle='#142c42';
+  ctx.beginPath();ctx.arc(330,40,10,0,2*Math.PI);ctx.fill();
+  ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
+  controls.forEach((icon,i)=>{
+    ctx.save();
+    ctx.translate(330+(i-1)*128,1316);
+    ctx.fillStyle=i===1?'#103b55':'#f1fffe';
+    ctx.strokeStyle=i===1?'#ffffff':'#103b55';
+    ctx.beginPath();ctx.arc(0,0,i===1?56:46,0,2*Math.PI);ctx.fill();
+    ctx.stroke(icon);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// Project the miniature harbor's X/Z coordinates onto the chart.
 export function mountChart(host:HTMLElement) {
   const button=document.createElement('button');
   button.className='chatsea-phone';
@@ -23,10 +48,7 @@ export function mountChart(host:HTMLElement) {
   chart.width=660;chart.height=1434;
   button.append(chart);host.append(button);
   const ctx=chart.getContext('2d')!;
-  const capture=new Image();
-  capture.src='/images/e2e/chatsea.png';
   let last=-1;
-  let current:Observation|undefined;
   function paint(data:Observation) {
     const scale=36;
     const px=(x:number)=>330+(x-16)*scale;
@@ -64,28 +86,25 @@ export function mountChart(host:HTMLElement) {
     boat(data.moored,-Math.PI/2+data.pierAngle);
     boat(data.sailing,data.heading);
     boat(data.ship,data.ownHeading,'#2dc4d1');
-    if(!capture.naturalWidth)return;
-    // Reuse only the controls and wildlife symbol, never the Long Beach map.
-    function crop(x:number,y:number,w:number,h:number,r=0) {
-      ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.clip();
-      ctx.drawImage(capture,x,y,w,h,x,y,w,h);ctx.restore();
-    }
-    crop(0,0,660,83);crop(22,95,145,71);crop(258,187,145,40,20);
-    crop(480,93,66,66,33);crop(564,93,66,66,33);
-    crop(576,1131,60,61,30);crop(0,1203,660,231);
-    ctx.drawImage(capture,154,772,72,79,px(data.whale.x)-36,py(data.whale.z)-78,72,79);
+    ctx.save();
+    ctx.translate(px(data.whale.x),py(data.whale.z)-37);
+    ctx.fillStyle='#79e6c9';ctx.strokeStyle='white';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(0,0,34,0,2*Math.PI);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#103b55';ctx.fill(whale);
+    ctx.fillStyle='white';ctx.beginPath();ctx.arc(-13,1,2.4,0,2*Math.PI);ctx.fill();
+    ctx.restore();
+    drawControls(ctx);
   }
-  capture.onload=()=>{if(current)paint(current);};
   return {
     update(data:Observation,t:number,visible:boolean){
       if(!visible){
         if(!button.hidden)button.setAttribute('aria-pressed','false');
         button.hidden=true;last=-1;return;
       }
-      button.hidden=false;current=data;
+      button.hidden=false;
       if(last>=0 && t>=last && t-last<.1)return;
       paint(data);last=t;
     },
-    dispose(){capture.onload=null;button.remove();}
+    dispose(){button.remove();}
   };
 }

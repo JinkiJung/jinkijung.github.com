@@ -52,6 +52,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   const labels=Array.from(host.querySelectorAll<HTMLElement>('.harbor-pin'));
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let active=-1, vertical=false, width=1,height=1, frame=0,visible=false, last=0;
+  let logoScale=.6;
   let zoom=0, angle=0, targetAngle=0, elevation=.56;
   const center=new T.Vector3(), dest=new T.Vector3();
   const labelWidths=labels.map(el=>el.offsetWidth);
@@ -80,7 +81,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
       if(active===1) {
         dest.x=vertical?0:-.75;
         dest.z=vertical?-11.3:-5;
-        dest.y=3.5;
+        dest.y=vertical?5.3:4.35;
       }
     } else dest.set(0,0,vertical?-3.7:-5.4);
     center.lerp(dest,blend);
@@ -105,6 +106,8 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
       el.style.left=T.MathUtils.clamp((point.x+1)*width/2,margin,width-margin)+'px';
       el.style.top=T.MathUtils.clamp((1-point.y)*height/2,4,height-42)+'px';
     });
+    logoScale+=((active===1?1:.6)-logoScale)*blend;
+    harbor.overlay(active,camera,height/zoom,logoScale);
     renderer.render(scene,camera);
     if(visible && !motion.matches) frame=requestAnimationFrame(draw);
   }
@@ -157,7 +160,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
       request();
     },
     dispose(){
-      disposed=true;chart.dispose();
+      disposed=true;chart.dispose();harbor.dispose();
       resize.disconnect();observer.disconnect();cancelAnimationFrame(frame);
       motion.removeEventListener('change',request);
       scene.traverse(obj=>{

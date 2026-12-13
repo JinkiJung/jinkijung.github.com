@@ -93,7 +93,7 @@
   touch-action: pan-y; cursor: grab;
 }
 .e2e-voyage-frame canvas:active { cursor: grabbing !important; }
-.harbor-pin,.harbor-back {
+.harbor-pin,.harbor-shortcuts button {
   position: absolute; border-radius: 24px; background: #fff; color: #132d40;
   box-shadow: 0 2px 3px #0b385329, 0 7px 18px #0b38531f;
   padding: 9px 15px; font-size: 14px; font-weight: 600; white-space: nowrap;
@@ -101,16 +101,28 @@
 .harbor-pin:not([hidden]) { display: flex; align-items: center; gap: 9px; transform: translateX(-50%); }
 .harbor-pin span { font: 11px var(--font-mono); color: #537488; }
 .harbor-pin b { font-size: 15px; font-weight: 400; }
-.harbor-pin:hover,.harbor-back:hover { background: #132d40; color: white; }
+.harbor-pin:hover,.harbor-shortcuts button[aria-pressed=true] { background: #132d40; color: white; }
 .harbor-pin:hover span { color: #a2dfea; }
-.harbor-back { top: 18px; left: 18px; font-size: 13px; }
+.harbor-shortcuts {
+  position: absolute; top: 18px; left: 18px; right: 18px;
+  display: flex; gap: 7px; pointer-events: none;
+}
+.harbor-shortcuts button { position: static; font-size: 13px; pointer-events: auto; min-height: 34px; }
+@media(hover:hover) {
+  .harbor-shortcuts button:not([aria-pressed=true]):hover { background:#d5f6f4; }
+}
+@media(max-width:900px) {
+  .harbor-shortcuts { top:10px; left:10px; right:10px; gap:5px; }
+  .harbor-shortcuts button { font-size:12px; padding:7px 8px; }
+}
+@media(max-width:370px) {
+  .harbor-shortcuts button { font-size:11px; padding:7px 5px; }
+  .harbor-back span { display:none; }
+}
 .harbor-hint { position: absolute; left: 18px; bottom: 14px; color: #123745; pointer-events: none; font: 11px var(--font-mono); }
 .harbor-intro { display: grid; grid-template-columns: 1fr 1.2fr; gap: 5%; padding: 22px 32px; align-items: center; }
 .harbor-intro p { margin: 0; color: var(--color-body); font-size: 14px; line-height: 1.55; }
 .harbor-pane { display: flex; flex-direction: column; width: clamp(355px,39%,500px); animation: e2e-fade 250ms ease; }
-.harbor-pane nav { display: flex; padding: 0 5%; border-bottom: 1px solid var(--color-hairline); }
-.harbor-pane nav button { flex: 1; padding: 17px 0; font-size: 13px; color: var(--color-mute); border-bottom: 2px solid transparent; }
-.harbor-pane nav button[aria-pressed=true] { border-color: #127778; color: #125658; font-weight: 600; }
 .harbor-pane .e2e-text { min-height: 0; overflow-y: auto; padding: 26px 7% 36px; animation: e2e-fade 240ms ease; overflow-wrap: anywhere; }
 .harbor-pane .e2e-text-head { display: contents; }
 .harbor-pane .e2e-text { display: flex; flex-direction: column; gap: 16px; }
@@ -129,9 +141,8 @@
   .harbor-intro { display: block; padding: 15px 20px; }
   .harbor-intro p { margin-top: 8px; font-size: 12px; line-height: 1.4; }
   .harbor .e2e-text-title { font-size: 21px; line-height: 1.15; }
-  .harbor-pin,.harbor-back { font-size: 12px; padding: 7px 10px; }
+  .harbor-pin { font-size: 12px; padding: 7px 10px; }
   .harbor-pin:not([hidden]) { gap: 5px; }
-  .harbor-back { top: 10px; left: 10px; }
   .harbor-hint { font-size: 10px; bottom: 8px; left: 10px; }
   .is-fallback .harbor-pin span,.is-fallback .harbor-pin b { display: none; }
 }

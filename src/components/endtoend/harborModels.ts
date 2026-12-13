@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { harborCourse } from './harborRoutes';
 import { assembly, ship, vec, navy, white, orange, gold, teal, red, blue, glass, type Parent } from './harborParts';
 import { whaleWatch } from './whaleWatch';
 
@@ -275,7 +276,7 @@ function nearBank(parent:Parent) {
 
 // The link is built once in local coordinates, then aligned with its moving
 // endpoints. Both packets follow the very same curve as the visible arc.
-function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:number) {
+function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:number,logo:T.Sprite) {
   const path=new T.QuadraticBezierCurve3(vec(0,0,0),vec(5,4,phase?3:-3),vec(10,0,0));
   const arc=new T.Mesh(new T.TubeGeometry(path,36,.069,6,false),new T.MeshBasicMaterial({color}));
   arc.matrixAutoUpdate=false;
@@ -284,24 +285,45 @@ function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:n
     parent.add(dot);
     return dot;
   });
-  parent.add(arc);
+  parent.add(arc,logo);
+  // Match the tube segments when measuring the projected length of this link.
+  const samples=path.getSpacedPoints(36);
+  const lengths=new Float32Array(samples.length);
+  const clip=new T.Matrix4(),prev=new T.Vector3(),point=new T.Vector3();
+  function placeLogo(view:T.Matrix4){
+    clip.multiplyMatrices(view,arc.matrixWorld);
+    samples.forEach((p,i)=>{
+      point.copy(p).applyMatrix4(clip);
+      point.z=0;
+      if(i)lengths[i]=lengths[i-1]+point.distanceTo(prev);
+      prev.copy(point);
+    });
+    const half=lengths[lengths.length-1]/2;
+    const j=lengths.findIndex(length=>length>=half);
+    if(j>0)logo.position.copy(samples[j-1]).lerp(samples[j],(half-lengths[j-1])/(lengths[j]-lengths[j-1])).applyMatrix4(arc.matrix);
+  }
   const d=new T.Vector3();
-  return (time:number)=>{
+  function update(time:number){
     d.subVectors(to,from);
     const width=Math.hypot(d.x,d.z);
-    arc.matrix.set(d.x/10,0,-d.z/width,from.x,
+    // Bow the links apart as the ships trade places so both logos stay readable.
+    const side=phase?-1:1;
+    const bend=Math.max(d.z/width,(2.45-side*(to.x-1)*.31)/1.45);
+    arc.matrix.set(d.x/10,0,-bend,from.x,
                    d.y/10,1,0,from.y,
                    d.z/10,0,d.x/width,from.z,
                    0,0,0,1);
     arc.matrixWorldNeedsUpdate=true;
+
     packets.forEach((dot,i)=>{
       const u=(time*.43+phase+i*.32)%1;
       path.getPoint(i?1-u:u,dot.position).applyMatrix4(arc.matrix);
     });
-  };
+  }
+  return {update,placeLogo};
 }
 
-function portControl(parent:Parent,pier:Parent) {
+function portControl(parent:Parent,pier:Parent,logos:T.Sprite[]) {
   // Keep the shore station selectable as part of Standard while anchoring it
   // to the same inland plot on both layouts.
   const base=new T.Group();parent.add(base);
@@ -359,8 +381,8 @@ function portControl(parent:Parent,pier:Parent) {
       node.position.copy(vessel.position);node.position.y=2.28+hull.position.y;
     }};
   });
-  const links=craft.map(({node},i)=>dataLink(parent,station,node.position,i?0xffe476:0xb1ffff,i*.48));
-  return (t:number)=>{
+  const links=craft.map(({node},i)=>dataLink(parent,station,node.position,i?0xffe476:0xb1ffff,i*.48,logos[i]));
+  function update(t:number){
     // Anchor the control tower to the quay independently of the patrol scale.
     base.position.set(0,0,-3.7).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position).divide(parent.scale);
     base.quaternion.copy(pier.quaternion);
@@ -368,8 +390,9 @@ function portControl(parent:Parent,pier:Parent) {
     station.copy(base.position);station.y+=5.04*base.scale.y;
     aerial.rotation.y=t*1.55;
     craft.forEach(c=>c.update(t));
-    links.forEach(update=>update(t));
-  };
+    links.forEach(link=>link.update(t));
+  }
+  return {update,links};
 }
 
 function gulls(scene:Parent) {
@@ -410,7 +433,15 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
   const pier=new T.Group();scene.add(pier);waterfront(pier);
   const watch=whaleWatch(product,pier,refresh);
   standard.scale.setScalar(.84);
-  const control=portControl(standard,pier);
+  const mcp=new T.TextureLoader().load('/images/e2e/mcp.png',refresh);
+  mcp.colorSpace=T.SRGBColorSpace;
+  const material=new T.SpriteMaterial({map:mcp,depthTest:false,depthWrite:false,transparent:true});
+  const logos=Array.from({length:2},()=>{
+    const logo=new T.Sprite(material);
+    logo.renderOrder=10;
+    return logo;
+  });
+  const control=portControl(standard,pier,logos);
   const trucks=district(pier);
   const bank=new T.Group();scene.add(bank);nearBank(bank);
   // Keep the moored vessels aligned with the piers in both layouts.
@@ -420,20 +451,20 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
   let portrait=false;
   const lanes=[[-7,1.15,orange],[28,1.15,red],[7,-.89,navy],[-32,-.89,teal]].map(([start,speed,color])=>{
     const vessel=new T.Group();scene.add(vessel);
-    const yaw=speed>0?.13:Math.PI+.15;
-    ships.push(ship(vessel,0,0,speed>0?.62:.95,yaw,color,speed>0?'tug':'ferry'));
+    ships.push(ship(vessel,0,0,speed>0?.62:.95,0,color,speed>0?'tug':'ferry'));
     const trail=assembly(vessel);
     for(const side of [-1,1])for(let i=0;i<12;i++){
       const x=-1.5-i*.32,z=side*(.47+i*.068);
       trail.box(x,.021,z,.23,.01,.046,i%2?0xb9ece9:white);
     }
-    const wake=trail.finish();wake.rotation.y=yaw;wake.castShadow=false;
+    const wake=trail.finish();wake.castShadow=false;
     return (t:number)=>{
       const loop=portrait?46:120;
       const origin=portrait?start*.35:start;
       const x=T.MathUtils.euclideanModulo(origin+speed*t+loop/2,loop)-loop/2;
-      const lane=portrait?(speed>0?9:-8.4):(speed>0?13.5:17);
-      vessel.position.set(x,0,lane-(speed>0?.13:.15)*x);
+      const {z,yaw}=harborCourse(x,speed>0,portrait);
+      vessel.position.set(x,0,z);
+      vessel.rotation.y=yaw;
       wake.scale.z=1+.09*Math.sin(t*3);
     };
   });
@@ -462,7 +493,7 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
   function animate(t:number) {
     ships.forEach((s,i)=>{s.position.y=.036*Math.sin(t*1.3+i);s.rotation.x=.021*Math.sin(t+i);});
     trucks(t);
-    control(t);
+    control.update(t);
     practice(t);
     lanes.forEach(move=>move(t));
     watch.update(t);
@@ -470,5 +501,18 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
     flocks.forEach(fly=>fly(t));
   }
   const aimAtDeck=(point:T.Vector3)=>ships[0].localToWorld(point.copy(deckTarget));
-  return {stages,layout,animate,aimAtDeck,observation:watch.observation};
+  function overlay(active:number,camera:T.OrthographicCamera,pixelsPerUnit:number,logoScale:number){
+    if(active<0 || active===1){
+      standard.updateMatrixWorld(true);
+      // Orthographic camera coordinates have equal X and Y scale in pixels.
+      control.links.forEach(link=>link.placeLogo(camera.matrixWorldInverse));
+    }
+    const width=logoScale*T.MathUtils.clamp(3.45*standard.scale.x*pixelsPerUnit,34,84);
+    for(const logo of logos){
+      logo.visible=active<0 || active===1;
+      logo.scale.set(1,369/529,1).multiplyScalar(width/(standard.scale.x*pixelsPerUnit));
+    }
+  }
+  function dispose(){material.dispose();mcp.dispose();}
+  return {stages,layout,animate,aimAtDeck,overlay,dispose,observation:watch.observation};
 }

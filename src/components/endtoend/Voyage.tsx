@@ -77,7 +77,7 @@ export default function Voyage() {
   useEffect(() => { view.current?.focus(active); }, [active, status]);
   useEffect(() => {
     if (active < 0) return;
-    if (!document.activeElement?.closest(".harbor-pane nav")) close.current?.focus({ preventScroll: true });
+    if (!document.activeElement?.closest(".harbor-shortcuts")) close.current?.focus({ preventScroll: true });
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !host.current?.closest("[inert]")) overview();
     };
@@ -101,13 +101,17 @@ export default function Voyage() {
           </button>
         ))}
         {status === "ready" && <span className="harbor-hint">↔ &nbsp;Drag to rotate</span>}
-        {stage && <button ref={close} className="harbor-back" onClick={overview}>← &nbsp;All scenes</button>}
+        {stage && (
+          <nav className="harbor-shortcuts" aria-label="Harbor scenes">
+            <button ref={close} className="harbor-back" onClick={overview}><span aria-hidden="true">← </span>All scenes</button>
+            {STAGES.map((item, i) => (
+              <button key={item.id} aria-pressed={i === active} onClick={() => setActive(i)}>{item.name}</button>
+            ))}
+          </nav>
+        )}
       </div>
       {stage ? (
         <aside className="harbor-pane" aria-label={stage.name}>
-          <nav aria-label="Maritime work">
-            {STAGES.map((s,i) => <button key={s.id} aria-pressed={i===active} onClick={() => setActive(i)}>{s.name}</button>)}
-          </nav>
           <StageText stage={stage} />
         </aside>
       ) : (

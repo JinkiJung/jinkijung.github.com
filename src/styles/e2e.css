@@ -138,4 +138,4 @@
 @media(prefers-reduced-motion: reduce) {
   .harbor-pane,.harbor-pane .e2e-text { animation: none; }
 }
-.harbor:not(.is-focused) .harbor-hint { background: #ffffffce; padding: 4px 8px; border-radius: 12px; }
+.harbor .harbor-hint { background: #ffffffce; padding: 4px 8px; border-radius: 12px; }

@@ -44,7 +44,7 @@ function assembly(parent:Parent) {
   return {add,box,cylinder,rod,ball,finish};
 }
 
-function ship(parent:Parent,x:number,z:number,scale:number,yaw:number,color:number,kind:'cargo'|'tug'|'ferry') {
+function ship(parent:Parent,x:number,z:number,scale:number,yaw:number,color:number,kind:'cargo'|'tug'|'ferry'|'training') {
   const {add,box,cylinder,rod,finish}=assembly(parent);
   const outline = new T.Shape();
   outline.moveTo(-2.6,-.78);
@@ -60,6 +60,14 @@ function ship(parent:Parent,x:number,z:number,scale:number,yaw:number,color:numb
   layer(-.06,.22,red,.97); layer(.18,.49,color,1); layer(.68,.055,white,1.01); layer(.744,.04,0x739295,.96);
   for (const side of [-1,1]) {
     for(let i=0;i<7;i++) box(-2.25+i*.5,.51,side*.826,.21,.095,.024,white);
+    if(kind==='training' && side===1) {
+      for(const [a,b] of [[-2.48,-1.11],[-.01,1.42],[1.42,2.73]]){
+        const end=b>2?0:.738;
+        rod([a,.854,.738],[b,.854,end],.005,white);
+        for(let i=0;i<=9;i++) cylinder(a+(b-a)*i/9,.809,.738+(end-.738)*i/9,.004,.09,white);
+      }
+      continue;
+    }
     for(let i=0;i<11;i++) cylinder(-2.48+i*.39,.9,side*.72,.018,.28,white);
     rod([-2.48,1.04,side*.72],[1.42,1.04,side*.72],.021,white);
     rod([1.42,1.04,side*.72],[2.73,1.04,0],.021,white);
@@ -80,24 +88,15 @@ function ship(parent:Parent,x:number,z:number,scale:number,yaw:number,color:numb
   cylinder(bridge-.34,2.3,0,.145,.4,orange);
   cylinder(bridge-.34,2.53,0,.15,.1,navy);
   cylinder(2.26,.95,0,.085,.34,navy);
-  if(kind==='cargo') {
+  if(kind==='cargo'||kind==='training') {
     const tones=[orange,blue,gold,teal,red,0x9ecbd2];
     for(let i=0;i<3;i++) for(let j=0;j<2;j++) for(let k=0;k<(i===2?1:2);k++) {
+      if(kind==='training' && i===0)continue;
       const cx=-.52+i*.98, cy=1.03+k*.49, cz=j*.64-.32;
       const c=tones[(i*2+j+3*k)%6];
       box(cx,cy,cz,.94,.46,.6,c,.025);
       for(let n=-3;n<=3;n++) box(cx+n*.115,cy,cz+.301,.03,.38,.032,c);
     }
-    // Davits, suspension cables and the enclosed rescue boat on the starboard side.
-    for(const a of [-2.15,-1.21]) {
-      rod([a,.76,.76],[a,1.68,.91],.052,white);
-      rod([a,1.68,.91],[a,1.68,1.27],.045,white);
-      rod([a,1.68,1.25],[a,1.04,1.25],.014,navy);
-    }
-    box(-1.68,1,1.25,1.53,.45,.61,orange,.21);
-    box(-1.68,.95,1.25,1.55,.07,.625,white,.03);
-    box(-1.67,1.24,1.25,.9,.18,.44,orange,.075);
-    for(let i=0;i<3;i++) box(-1.94+i*.27,1.23,1.471,.18,.105,.025,navy);
   } else {
     for(let i=0;i<5;i++) add(new T.TorusGeometry(.18,.065,8,16),navy,-2+i*.78,.51,.85);
     if(kind==='ferry') box(.58,1.59,0,1.55,.18,1.22,color,.055);
@@ -115,33 +114,104 @@ function ship(parent:Parent,x:number,z:number,scale:number,yaw:number,color:numb
   return hull;
 }
 
-function training(parent:Parent) {
-  const {box,rod,cylinder,ball,finish}=assembly(parent);
-  box(0,.16,2.35,4.4,.4,1.88,0x50647a,.08);
-  for(let i=0;i<22;i++) box(-2.1+i*.2,.397,2.35,.185,.08,1.86,i%2?0xe5ac77:0xf2c48c);
-  for(const x of [-2.06,2.06]) for(const z of [1.55,3.15]) {
-    cylinder(x,.34,z,.095,.78,navy); cylinder(x,.73,z,.106,.065,white);
+// One 0.98-unit container represents 12 m. Keep the crew, rails and rescue
+// equipment in the ship's coordinate system so they share its pitch and heave.
+function training(hull:Parent) {
+  const deck=new T.Group();
+  deck.position.set(-.56,.819,0);
+  hull.add(deck);
+  const rig=assembly(deck);
+  rig.box(0,.003,.49,.94,.006,.36,0x356c75);
+  for(const side of [-1,1]){
+    rig.box(side*.46,.008,.49,.012,.005,.36,gold);
+    rig.box(0,.008,.49+side*.17,.92,.005,.012,gold);
+    const x=side*.38;
+    rig.box(x,.02,.04,.115,.04,.26,navy);
+    rig.rod([x,0,-.08],[x,.32,-.08],.018,white);
+    rig.rod([x,.32,-.08],[x,.32,.15],.018,white);
+    rig.rod([x,.18,-.08],[x,.32,.09],.01,white);
+    rig.rod([x,.32,.15],[side*.26,.17,.15],.005,navy);
+    rig.box(x,.315,.15,.045,.052,.045,gold);
   }
-  for (const [x,c] of [[-.85,teal],[.73,blue]]) {
-    const z=2.3;
-    for(const side of [-1,1]) {
-      box(x+side*.136,.72,z,.204,.53,.25,navy,.055);
-      box(x+side*.136,.5,z+.06,.24,.14,.39,white,.04);
-      rod([x+side*.25,1.39,z],[x+side*.4,1.14,z+.22],.105,c);
-      rod([x+side*.4,1.14,z+.22],[x+side*.32,1.4,z+.51],.092,0xffba85);
-      box(x+side*.32,1.45,z+.51,.135,.25,.15,navy,.055);
-      ball(x+side*.32,1.58,z+.51,.1,.1,.1,white);
+  for(let i=-5;i<=5;i++){
+    const x=i*.1;
+    rig.rod([x,0,.738],[x,.09,.738],.0035,white);
+    rig.box(x,.01,.738,.018,.02,.018,navy);
+  }
+  for(const y of [.045,.09])rig.rod([-.55,y,.738],[.55,y,.738],.0035,white);
+  rig.finish();
+
+  function lifeboat(virtual:boolean) {
+    const boat=assembly(deck);
+    const shell=virtual?0x036aff:orange,trim=virtual?0x8bfcff:white;
+    boat.box(0,0,0,.76,.17,.26,shell,.083);
+    boat.box(0,-.012,0,.767,.022,.266,trim,.011);
+    boat.box(0,.085,0,.49,.124,.215,shell,.057);
+    for(let i=-2;i<=2;i++)boat.box(i*.081,.097,.106,.062,.046,.012,virtual?0x072bb6:navy,.006);
+    for(const x of [-.29,.29])boat.box(x,.02,0,.024,.134,.254,trim,.01);
+    const mesh=boat.finish();
+    if(virtual){
+      Object.assign(mesh.material,{transparent:true,opacity:.57,depthWrite:false});
+      mesh.material.emissive.setHex(0x003ecb);
+      mesh.castShadow=mesh.receiveShadow=false;
+      mesh.scale.setScalar(.82);
+      mesh.renderOrder=2;
+      const ring=assembly(mesh);
+      for(const radius of [.33,.39]){
+        const arc=new T.TorusGeometry(radius,.004,6,64).rotateX(Math.PI/2).scale(1,1,.51);
+        ring.add(arc,0x52ebff,0,-.105,0);
+      }
+      const glow=ring.finish();
+      glow.castShadow=glow.receiveShadow=false;
+      glow.material.emissive.setHex(0x00aaff);
     }
-    box(x,1.23,z,.58,.58,.41,c,.11);
-    for(const side of [-1,1]) box(x+side*.155,1.27,z+.18,.19,.56,.14,orange,.044);
-    ball(x,1.81,z,.32,.35,.325,0xffbb88);
-    ball(x,1.97,z-.025,.34,.26,.35,0x392e39);
-    box(x,1.87,z,.68,.155,.5,navy,.07);
-    box(x,1.86,z+.252,.75,.35,.38,white,.12);
-    box(x,1.865,z+.425,.63,.255,.1,navy,.08);
-    box(x,1.9,z+.48,.26,.037,.016,0x67faff);
+    return mesh;
   }
-  finish();
+  lifeboat(false).position.set(0,.121,.142);
+  const hologram=lifeboat(true);
+  const arms:T.Mesh[]=[];
+  for(const [x,c] of [[-.146,teal],[.146,blue]]) {
+    const person=new T.Group();
+    person.position.set(x,.006,.49);
+    person.rotation.y=-x*2;
+    person.scale.setScalar(1.75/12.25/1.8);
+    deck.add(person);
+    const {box,ball,finish}=assembly(person);
+    for(const side of [-1,1]) {
+      box(side*.123,.42,0,.176,.78,.21,navy,.05);
+      box(side*.123,.074,.046,.188,.148,.32,0x222b41,.036);
+      box(side*.123,.24,0,.18,.052,.215,white);
+      const arm=assembly(person);
+      arm.rod([0,0,0],[side*.084,-.32,.14],.083,c);
+      arm.rod([side*.084,-.32,.14],[side*.057,-.12,.39],.067,0xffb58c);
+      arm.box(side*.057,-.075,.39,.105,.24,.108,navy,.025);
+      arm.ball(side*.057,.059,.39,.078,.078,.078,white);
+      const pivot=arm.finish();
+      pivot.position.set(side*.226,1.314,0);
+      arms.push(pivot);
+    }
+    box(0,1.075,0,.43,.64,.29,c,.07);
+    for(const side of [-1,1]){
+      box(side*.12,1.13,.12,.17,.55,.13,orange,.036);
+      box(side*.12,1.25,.187,.165,.067,.012,white);
+    }
+    ball(0,1.57,0,.155,.208,.166,0xffb68a);
+    ball(0,1.689,-.02,.17,.117,.18,0x392e39);
+    box(0,1.61,0,.345,.082,.37,navy,.032);
+    box(0,1.61,.158,.38,.197,.193,white,.059);
+    box(0,1.61,.242,.32,.14,.059,navy,.027);
+    box(0,1.63,.274,.18,.024,.01,0x67faff);
+    finish();
+  }
+  return (t:number)=>{
+    arms.forEach((arm,i)=>{
+      const phase=t*2.65+i*1.72;
+      arm.rotation.x=-.48+.48*Math.sin(phase);
+      arm.rotation.y=.35*Math.cos(phase);
+    });
+    hologram.position.set(0,.541+.018*Math.sin(t*1.8),.5);
+    hologram.rotation.y=.27*Math.sin(t*.9);
+  };
 }
 
 function phone(parent:Parent,x:number,z:number) {
@@ -251,15 +321,16 @@ function district(parent:Parent) {
     box(x,.55,z,w+.08,.12,d+.08,paving);
     for(let i=1;i<w;i+=2) box(x-w/2+i,.4,z+d/2,.58,.64,.15,navy);
   }
+  const trucks=assembly(parent);
   function road(x:number,z:number,length:number) {
     box(x,.625,z,length,.03,2.3,0x8896a3);
     for(let i=1;i<length;i+=2)box(x-length/2+i,.65,z,.9,.02,.07,white);
-    for(let i=3;i<length-2;i+=9){
+    for(let i=-15;i<length+1;i+=9){
       const tx=x-length/2+i;
-      box(tx,1,z+.52,1.67,.69,.73,i%2?orange:blue);
-      box(tx+1.18,.99,z+.52,.61,.64,.71,white);
-      box(tx+1.18,1.09,z+.52,.63,.24,.73,glass);
-      for(const dx of [-.62,.61,1.22])rod([tx+dx,.78,z+.12],[tx+dx,.78,z+.92],.17,navy);
+      trucks.box(tx,1,z+.52,1.67,.69,.73,i%2?orange:blue);
+      trucks.box(tx+1.18,.99,z+.52,.61,.64,.71,white);
+      trucks.box(tx+1.18,1.09,z+.52,.63,.24,.73,glass);
+      for(const dx of [-.62,.61,1.22])trucks.rod([tx+dx,.78,z+.12],[tx+dx,.78,z+.92],.17,navy);
     }
   }
   function tanks(x:number,z:number,rows:number) {
@@ -317,6 +388,7 @@ function district(parent:Parent) {
     }
   }
   finish();
+  return trucks.finish();
 }
 
 function nearBank(parent:Parent) {
@@ -339,8 +411,9 @@ export function buildHarbor(scene:T.Scene) {
     const g=new T.Group();g.userData.stage=i;scene.add(g);return g;
   });
   const [research,standard,product]=stages;
-  const ships=[ship(research,0,-.56,1.26,.22,navy,'cargo')];
-  training(research);
+  const ships=[ship(research,0,-.56,1.26,.22,navy,'training')];
+  const practice=training(ships[0]);
+  const deckTarget=vec(-.56,1.123,.42);
   const phones:T.Group[]=[];
   const pulses:{dot:T.Mesh;curve:T.QuadraticBezierCurve3}[]=[];
   function connect(parent:Parent,a:T.Vector3,b:T.Vector3,lift:number,c:number) {
@@ -370,14 +443,33 @@ export function buildHarbor(scene:T.Scene) {
     phones.push(phone(product,x,z));
     connect(product,vec(x,2.58,z),vec(-x,2.58,-z),side*.98,0xfaffea);
   }
-  const pier=new T.Group();scene.add(pier);waterfront(pier);district(pier);
+  const pier=new T.Group();scene.add(pier);waterfront(pier);
+  const trucks=district(pier);
   const bank=new T.Group();scene.add(bank);nearBank(bank);
-  const traffic=new T.Group();scene.add(traffic);
-  ships.push(ship(traffic,-26,8,.86,1.2,red,'ferry'),
-    ship(traffic,26,12,1.26,2.94,teal,'cargo'),
-    ship(traffic,-7,15,.68,.3,orange,'tug'),
-    ship(traffic,6,17,1.04,2.98,navy,'cargo'),
-    ship(traffic,-14,-6,.72,.16,blue,'ferry'));
+  // Keep the moored vessels aligned with the piers in both layouts.
+  for(const [x,z,scale,color] of [[-17,4.18,1.21,teal],[-8,4.24,1.39,red],[1,4.2,1.29,navy],[10,4.1,1.12,blue],[-29,14.56,1.48,navy],[30,12.56,1.35,red]]) {
+    ships.push(ship(pier,x,z,scale,0,color,'cargo'));
+  }
+  let portrait=false;
+  const lanes=[[-7,1.15,orange],[28,1.15,red],[7,-.89,navy],[-32,-.89,teal]].map(([start,speed,color])=>{
+    const vessel=new T.Group();scene.add(vessel);
+    const yaw=speed>0?.13:Math.PI+.15;
+    ships.push(ship(vessel,0,0,speed>0?.62:.95,yaw,color,speed>0?'tug':'ferry'));
+    const trail=assembly(vessel);
+    for(const side of [-1,1])for(let i=0;i<12;i++){
+      const x=-1.5-i*.32,z=side*(.47+i*.068);
+      trail.box(x,.021,z,.23,.01,.046,i%2?0xb9ece9:white);
+    }
+    const wake=trail.finish();wake.rotation.y=yaw;wake.castShadow=false;
+    return (t:number)=>{
+      const loop=portrait?46:120;
+      const origin=portrait?start*.35:start;
+      const x=T.MathUtils.euclideanModulo(origin+speed*t+loop/2,loop)-loop/2;
+      const lane=portrait?(speed>0?7.5:-6):(speed>0?13.5:17);
+      vessel.position.set(x,0,lane-(speed>0?.13:.15)*x);
+      wake.scale.z=1+.09*Math.sin(t*3);
+    };
+  });
   const light=new T.Group();scene.add(light);beacon(light,0,0);
   const wave=assembly(scene);
   let seed=142;
@@ -402,15 +494,19 @@ export function buildHarbor(scene:T.Scene) {
     product.position.set(vertical?-3:16,0,vertical?15:6);
     pier.position.set(0,0,vertical?-25:-14);pier.rotation.y=.16;
     bank.position.set(0,0,vertical?39:34);bank.rotation.y=-.19;
-    traffic.visible=!vertical;
-    light.position.set(vertical?7:11,0,vertical?-13:-7);
+    portrait=vertical;
+    light.position.set(vertical?7:13,0,vertical?-13:-5.6);
   }
   function animate(t:number) {
     ships.forEach((s,i)=>{s.position.y=.036*Math.sin(t*1.3+i);s.rotation.x=.021*Math.sin(t+i);});
+    trucks.position.x=(t*1.8)%18;
+    practice(t);
+    lanes.forEach(move=>move(t));
     phones.forEach((p,i)=>p.position.y=2.58+.085*Math.cos(t*1.5+i));
     pulses.forEach(({dot,curve},i)=>curve.getPoint((t*.35+i*.37)%1,dot.position));
     shimmer.position.x=.23*Math.sin(t*.64);
     flock.position.x=Math.sin(.27*t)*1.35;
   }
-  return {stages,layout,animate};
+  const aimAtDeck=(point:T.Vector3)=>ships[0].localToWorld(point.copy(deckTarget));
+  return {stages,layout,animate,aimAtDeck};
 }

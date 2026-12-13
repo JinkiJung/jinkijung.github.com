@@ -257,11 +257,11 @@ function waterfront(parent:Parent) {
     if(i%2) cylinder(i,.72,2.16,.105,.28,navy);
     else add(new T.TorusGeometry(.25,.085,8,18),navy,i,.24,2.55);
   }
-  for(const x of [-12,-6,1,7,13]) {
+  for(const x of [-12,-6,7,13]) {
     box(x,1.33,-2.1,4.6,1.51,2.48,white);
     for(const side of [-1,1]) {
       const roof=new T.BoxGeometry(4.92,.15,1.51).rotateX(side*.43);
-      add(roof,x===1?0x43758c:red,x,2.39,-2.1+side*.64);
+      add(roof,red,x,2.39,-2.1+side*.64);
     }
     for(let n=-1;n<=1;n++) {
       box(x+n*1.45,1.17,-.85,1.17,1.14,.04,0x426482);
@@ -284,7 +284,7 @@ function waterfront(parent:Parent) {
     box(x+2.86,2.14,3.42,.26,.24,.23,gold);
   }
   for(let i=-9;i<=9;i++) {
-    if([ -6,-5,3,4,8 ].includes(i)) continue;
+    if([ -6,-5,-1,0,1,3,4,8 ].includes(i)) continue;
     for(let j=0;j<(i%3?1:2);j++){
       const x=i*1.77,c=[teal,blue,red,gold,orange][(i+11+j)%5];
       box(x,.98+j*.72,1.52,1.69,.68,.79,c,.03);
@@ -293,6 +293,7 @@ function waterfront(parent:Parent) {
   }
   for(let i=0;i<44;i++){
     const x=i-22;
+    if(Math.abs(x)<4)continue;
     ball(x,.6,-5,1.43,1.6+Math.sin(i*2)*.58,1.55,i%3?0x48887c:0x75a56d);
   }
   finish();
@@ -417,11 +418,11 @@ function nearBank(parent:Parent) {
 // The link is built once in local coordinates, then aligned with its moving
 // endpoints. Both packets follow the very same curve as the visible arc.
 function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:number) {
-  const path=new T.QuadraticBezierCurve3(vec(0,0,0),vec(5,2.65,0),vec(10,0,0));
-  const arc=new T.Mesh(new T.TubeGeometry(path,36,.043,6,false),new T.MeshBasicMaterial({color}));
+  const path=new T.QuadraticBezierCurve3(vec(0,0,0),vec(5,4,phase?3:-3),vec(10,0,0));
+  const arc=new T.Mesh(new T.TubeGeometry(path,36,.069,6,false),new T.MeshBasicMaterial({color}));
   arc.matrixAutoUpdate=false;
   const packets=[0xffffff,0xffbc18].map(c=>{
-    const dot=new T.Mesh(new T.SphereGeometry(.145,12,8),new T.MeshBasicMaterial({color:c}));
+    const dot=new T.Mesh(new T.SphereGeometry(.21,12,8),new T.MeshBasicMaterial({color:c}));
     parent.add(dot);
     return dot;
   });
@@ -442,16 +443,13 @@ function dataLink(parent:Parent,from:T.Vector3,to:T.Vector3,color:number,phase:n
   };
 }
 
-function portControl(parent:Parent) {
-  const tower=assembly(parent);
-  const x=-5.65,z=-3.65;
-  tower.box(x,.13,z,4.05,.83,3.45,0x748897);
+function portControl(parent:Parent,pier:Parent) {
+  // Keep the shore station selectable as part of Standard while anchoring it
+  // to the same inland plot on both layouts.
+  const base=new T.Group();parent.add(base);
+  const tower=assembly(base);
+  const x=0,z=0;
   tower.box(x,.58,z,4.12,.16,3.5,0xe2d6be);
-  tower.box(-15,.42,z,15,.37,1.12,0x8596a3);
-  for(let i=8;i<23;i++){
-    tower.box(-i,.62,z,.54,.03,.07,white);
-    if(i%2===0)tower.cylinder(-i,.1,z,.24,.6,navy);
-  }
   tower.box(x,1.29,z,3.18,1.28,2.36,white,.09);
   tower.box(x,1.52,z,3.21,.38,2.39,glass);
   tower.box(x,1.98,z,3.4,.15,2.55,teal);
@@ -467,24 +465,11 @@ function portControl(parent:Parent) {
   tower.cylinder(x,4.53,z,.065,1,navy);
   tower.ball(x,5.04,z,.17,.17,.17,gold);
   tower.finish();
-  const radar=assembly(parent);
+  const radar=assembly(base);
   radar.box(0,0,0,1.6,.14,.19,white);
   radar.box(0,0,0,.35,.24,.31,teal);
   const aerial=radar.finish();aerial.position.set(x,4.6,z);
 
-  function sign(label:string,w:number,h:number) {
-    const canvas=document.createElement('canvas');
-    canvas.width=512;canvas.height=104;
-    const ctx=canvas.getContext('2d')!;
-    ctx.fillStyle='#103955';ctx.beginPath();ctx.roundRect(0,0,512,104,18);ctx.fill();
-    ctx.textAlign='center';ctx.font='bold 64px sans-serif';ctx.fillStyle='white';
-    ctx.fillText(label,256,76);
-    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true}));
-    parent.add(mesh);return mesh;
-  }
-  const name=sign('PORT VTS',2.76,.56);
-  name.position.set(x,1.44,z+1.23);
   const zone=new T.Mesh(new T.CircleGeometry(1,80),new T.MeshBasicMaterial({
     color:0x23ffac,transparent:true,opacity:.36,depthWrite:false
   }));
@@ -497,8 +482,6 @@ function portControl(parent:Parent) {
       [1+7.44*Math.cos(b),.064,1+5.16*Math.sin(b)],.045,0xcbffdf);
   }
   const rim=boundary.finish();rim.castShadow=false;
-  const badge=sign('SAFE ZONE',3.85,.79);
-  badge.position.set(1,.21,6.1);badge.rotation.x=-1.15;
   const station=vec(x,5.04,z);
   const craft=[0,Math.PI].map((phase,i)=>{
     const vessel=new T.Group();parent.add(vessel);
@@ -518,10 +501,12 @@ function portControl(parent:Parent) {
       node.position.copy(vessel.position);node.position.y=2.28+hull.position.y;
     }};
   });
-  const [a,b]=craft.map(c=>c.node.position);
-  const links=[dataLink(parent,station,a,0xfaffda,0),dataLink(parent,station,b,0xfaffda,.48),
-    dataLink(parent,a,b,0x1463ae,.22)];
+  const links=craft.map(({node},i)=>dataLink(parent,station,node.position,i?0xffe476:0xb1ffff,i*.48));
   return (t:number)=>{
+    base.position.set(0,0,-3.7).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position);
+    base.quaternion.copy(pier.quaternion);
+    base.scale.setScalar(1.45);
+    station.copy(base.position);station.y+=5.04*base.scale.y;
     aerial.rotation.y=t*1.55;
     craft.forEach(c=>c.update(t));
     links.forEach(update=>update(t));
@@ -571,7 +556,7 @@ export function buildHarbor(scene:T.Scene) {
     const dot=new T.Mesh(new T.SphereGeometry(.108,12,8),new T.MeshBasicMaterial({color:0xffffff}));
     parent.add(tube,dot); pulses.push({dot,curve});
   }
-  const control=portControl(standard);
+
   for(const side of [-1,1]) {
     const x=side*1.81,z=side*.73;
     ships.push(ship(product,x,z,.63,-.33,side===1?blue:orange,'ferry'));
@@ -579,6 +564,7 @@ export function buildHarbor(scene:T.Scene) {
     connect(product,vec(x,2.58,z),vec(-x,2.58,-z),side*.98,0xfaffea);
   }
   const pier=new T.Group();scene.add(pier);waterfront(pier);
+  const control=portControl(standard,pier);
   const trucks=district(pier);
   const bank=new T.Group();scene.add(bank);nearBank(bank);
   // Keep the moored vessels aligned with the piers in both layouts.
@@ -619,7 +605,7 @@ export function buildHarbor(scene:T.Scene) {
   function layout(vertical:boolean) {
     research.position.set(vertical?-4:-16,0,vertical?-13:4);
     standard.position.set(0,0,vertical?0:1.6);
-    product.position.set(vertical?-3:16,0,vertical?15:6);
+    product.position.set(vertical?-3:16,0,vertical?18:6);
     pier.position.set(0,0,vertical?-25:-14);pier.rotation.y=.16;
     bank.position.set(0,0,vertical?39:34);bank.rotation.y=-.19;
     portrait=vertical;

@@ -66,20 +66,23 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     harbor.layout(vertical);
     clock.value=motion.matches?0:(now-start)/1000;
     harbor.animate(clock.value);
-    const overview=vertical?Math.max(39,20/aspect):Math.max(38,72/aspect);
-    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(13.2,18.6/aspect):Math.max(6.15,8.05/aspect);
+    const overview=vertical?Math.max(45,20/aspect):Math.max(38,72/aspect);
+    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(6.15,8.05/aspect);
     if(active===0)harbor.aimAtDeck(dest);
     else if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=1.26;
-      if(active===1 && vertical) dest.z-=1.5;
-    } else dest.set(0,0,vertical?1:-5.4);
+      if(active===1) {
+        dest.z=vertical?-11.3:-5;
+        dest.y=3.5;
+      }
+    } else dest.set(0,0,vertical?-3.7:-5.4);
     center.lerp(dest,blend);
     // Settle over the selected vessel just ahead of the zoom, keeping it in frame.
     const size=focused?detail:overview;
     zoom=instant?size:zoom*Math.pow(size/zoom,1-Math.exp(-dt/123));
     angle+=(targetAngle-angle)*blend;
-    elevation+=((active===0?.32:focused?.67:.56)-elevation)*blend;
+    elevation+=((active===0?.32:active===1?.5:focused?.67:vertical?.5:.56)-elevation)*blend;
     offset.setFromSphericalCoords(78,Math.PI/2-elevation,angle);
     camera.position.copy(center).add(offset);camera.lookAt(center);
     camera.top=zoom/2;camera.bottom=-zoom/2;camera.left=-zoom*aspect/2;camera.right=-camera.left;

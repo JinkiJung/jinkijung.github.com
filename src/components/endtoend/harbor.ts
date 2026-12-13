@@ -71,13 +71,14 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     harbor.animate(clock.value);
     chart.update(harbor.observation,clock.value,active===2);
     const overview=vertical?Math.max(45,20/aspect):Math.max(38,72/aspect);
-    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(15.5,21.8/aspect);
+    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(14.1,19.6/aspect);
     if(active===0)harbor.aimAtDeck(dest);
     else if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=1.26;
-      if(active===2)dest.set(14.85,1,1);
+      if(active===2)dest.set(15.85,1,1);
       if(active===1) {
+        dest.x=vertical?0:-.75;
         dest.z=vertical?-11.3:-5;
         dest.y=3.5;
       }
@@ -96,6 +97,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     if(!focused) labels.forEach((el,i)=>{
       const point=harbor.stages[i].position.clone();
       point.z+=[2.3,7.05,3.7][i];
+      if(!vertical && i===1) point.x=0;
       if(vertical && i===0) point.x-=.7;
       if(vertical && i===1) point.x-=4.9;
       point.project(camera);

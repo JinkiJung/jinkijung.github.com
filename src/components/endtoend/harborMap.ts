@@ -13,9 +13,11 @@ export type Observation = {
 
 // Decorative controls on the miniature phone. The whole device toggles zoom.
 const controls = [
-  new Path2D('M-21 -9 Q-11 -18 0 -9 T21 -9 M-21 5 Q-11 -4 0 5 T21 5 M-21 19 Q-11 10 0 19 T21 19'),
-  new Path2D('M18 -21 L7 6 L-18 21 L-7 -6 Z M-7 -6 L7 6'),
+  new Path2D('M-7 -9 A7 7 0 1 0 7 -9 A7 7 0 1 0 -7 -9 M-13 16 Q-13 3 0 3 Q13 3 13 16 Z M-16 -12 A6 6 0 1 0 -16 0 M-24 14 Q-24 5 -17 5 M16 -12 A6 6 0 1 1 16 0 M24 14 Q24 5 17 5'),
   new Path2D('M-20 19 L-17 8 A23 18 0 1 1 -6 14 Z M-9 -5 H9 M-9 3 H3'),
+  new Path2D('M-21 -12 L-7 -19 L7 -12 L21 -19 V12 L7 19 L-7 12 L-21 19 Z M-7 -19 V12 M7 -12 V19'),
+  new Path2D('M-19 -8 H-7 L14 -17 V12 L-7 5 H-19 Z M-7 -8 V5 M-14 5 L-10 18 H-3 L-7 5 M21 -8 Q25 -3 21 3'),
+  new Path2D('M-16 0 A16 16 0 1 0 16 0 A16 16 0 1 0 -16 0 M-6 0 A6 6 0 1 0 6 0 A6 6 0 1 0 -6 0 M0 -17 V-22 M0 17 V22 M-17 0 H-22 M17 0 H22 M12 12 L16 16 M-12 -12 L-16 -16 M12 -12 L16 -16 M-12 12 L-16 16'),
 ];
 const whale = new Path2D('M-23 -3 Q-12 -15 1 -5 Q12 5 15 -5 Q6 -7 7 -16 Q15 -16 18 -11 Q21 -17 27 -16 Q27 -7 20 -5 Q17 15 -4 14 Q-21 13 -23 -3 Z');
 
@@ -23,13 +25,15 @@ function drawControls(ctx:CanvasRenderingContext2D) {
   ctx.save();
   ctx.fillStyle='#142c42';
   ctx.beginPath();ctx.arc(330,40,10,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#c2fbfd';
+  ctx.beginPath();ctx.roundRect(32,1310,596,92,46);ctx.fill();
+  ctx.fillStyle='#9eebee';
+  ctx.beginPath();ctx.roundRect(266,1316,128,80,40);ctx.fill();
   ctx.lineWidth=5;ctx.lineJoin='round';ctx.lineCap='round';
   controls.forEach((icon,i)=>{
     ctx.save();
-    ctx.translate(330+(i-1)*128,1316);
-    ctx.fillStyle=i===1?'#103b55':'#f1fffe';
-    ctx.strokeStyle=i===1?'#ffffff':'#103b55';
-    ctx.beginPath();ctx.arc(0,0,i===1?56:46,0,2*Math.PI);ctx.fill();
+    ctx.translate(330+(i-2)*116,1356);
+    ctx.strokeStyle=i===2?'#00afc5':'#00262b';
     ctx.stroke(icon);
     ctx.restore();
   });

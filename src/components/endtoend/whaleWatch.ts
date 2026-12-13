@@ -79,7 +79,12 @@ function whale(parent:Parent,refresh:()=>void) {
   }};
 }
 
-export function whaleWatch(parent:Parent,pier:Parent,refresh:()=>void) {
+export function whaleWatch(stage:Parent,pier:Parent,refresh:()=>void) {
+  // Move the ship, scan footprint and whale as a unit, leaving the marina fixed.
+  const parent=new T.Group();
+  parent.scale.setScalar(.82);
+  parent.position.x=1.36;
+  stage.add(parent);
   const vessel=ship(parent,-2.86,0,.88,.145,blue,'ferry');
   const camera=assembly(vessel);
   camera.cylinder(1.06,1.84,0,.065,.49,navy);
@@ -108,7 +113,7 @@ export function whaleWatch(parent:Parent,pier:Parent,refresh:()=>void) {
   // Sweeping over a neighboring project must not intercept clicks on it.
   sweep.raycast=blade.raycast=()=>{};
   const target=whale(parent,refresh);
-  const docked=yacht(parent,true),sailing=yacht(parent,false);
+  const docked=yacht(stage,true),sailing=yacht(stage,false);
   const observation:Observation={ship:vec(0,0,0),whale:vec(0,0,0),moored:vec(0,0,0),sailing:vec(0,0,0),heading:0,ownHeading:vessel.rotation.y,pierAngle:0,pierZ:0};
   return {observation,update(t:number){
     const a=t*.32;
@@ -120,15 +125,15 @@ export function whaleWatch(parent:Parent,pier:Parent,refresh:()=>void) {
     field.material.opacity=.22+.06*Math.sin(t*3.2);
     rings.forEach((r,i)=>{r.material.opacity=.34+.09*Math.sin(t*3-i*1.2);});
     target.update(t);
-    docked.group.position.set(17.7,0,11.4).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position);
+    docked.group.position.set(17.7,0,11.4).applyQuaternion(pier.quaternion).add(pier.position).sub(stage.position);
     docked.group.rotation.y=pier.rotation.y-Math.PI/2;
     sailing.group.position.set(1.95+2.64*Math.cos(a),.04*Math.sin(t),-7.35+1.35*Math.sin(a));
     sailing.group.rotation.y=Math.atan2(-1.35*Math.cos(a),-2.64*Math.sin(a));
     docked.mark(t);sailing.mark(t+1);
-    observation.ship.copy(vessel.position).add(parent.position);
-    observation.whale.copy(target.pod.position).add(parent.position);
-    observation.moored.copy(docked.group.position).add(parent.position);
-    observation.sailing.copy(sailing.group.position).add(parent.position);
+    parent.localToWorld(observation.ship.copy(vessel.position));
+    parent.localToWorld(observation.whale.copy(target.pod.position));
+    observation.moored.copy(docked.group.position).add(stage.position);
+    observation.sailing.copy(sailing.group.position).add(stage.position);
     observation.heading=sailing.group.rotation.y;
     observation.pierAngle=pier.rotation.y;observation.pierZ=pier.position.z;
   }};

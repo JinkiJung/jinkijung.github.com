@@ -361,9 +361,10 @@ function portControl(parent:Parent,pier:Parent) {
   });
   const links=craft.map(({node},i)=>dataLink(parent,station,node.position,i?0xffe476:0xb1ffff,i*.48));
   return (t:number)=>{
-    base.position.set(0,0,-3.7).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position);
+    // Anchor the control tower to the quay independently of the patrol scale.
+    base.position.set(0,0,-3.7).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position).divide(parent.scale);
     base.quaternion.copy(pier.quaternion);
-    base.scale.setScalar(1.45);
+    base.scale.setScalar(1.45/parent.scale.x);
     station.copy(base.position);station.y+=5.04*base.scale.y;
     aerial.rotation.y=t*1.55;
     craft.forEach(c=>c.update(t));
@@ -408,6 +409,7 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
   const deckTarget=vec(-.56,1.123,.42);
   const pier=new T.Group();scene.add(pier);waterfront(pier);
   const watch=whaleWatch(product,pier,refresh);
+  standard.scale.setScalar(.84);
   const control=portControl(standard,pier);
   const trucks=district(pier);
   const bank=new T.Group();scene.add(bank);nearBank(bank);
@@ -448,7 +450,9 @@ export function buildHarbor(scene:T.Scene,refresh:()=>void) {
   const flocks=gulls(scene);
   function layout(vertical:boolean) {
     research.position.set(vertical?-4:-16,0,vertical?-13:4);
-    standard.position.set(0,0,vertical?0:1.6);
+    // Keep the three navigation anchors balanced, with open water between
+    // the patrol boundary (right edge x=5.33) and radar (left edge x=6.82).
+    standard.position.set(vertical?0:-1.8,0,vertical?0:1.6);
     product.position.set(vertical?-3:16,0,vertical?18:6);
     pier.position.set(0,0,vertical?-25:-14);pier.rotation.y=.16;
     bank.position.set(0,0,vertical?39:34);bank.rotation.y=-.19;

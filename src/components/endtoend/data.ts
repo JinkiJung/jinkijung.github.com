@@ -112,7 +112,8 @@ export const STAGES: Stage[] = [
     works: [],
     links: [
       { label: "Ch@tSea on the App Store", url: "https://apps.apple.com/us/app/chatsea/id6745332004" },
-      { label: "chatsea.net", url: "https://chatsea.net/" },
+      { label: "Ch@tSea on Google Play", url: "https://play.google.com/store/apps/details?id=com.aivenautics.chatsea" },
+      { label: "Ch@tSea official webpage", url: "https://chatsea.net/" },
       { label: "Launch post — MCP Was a Standard. Now It's an App.", url: "https://medium.com/aivenautics/mcp-was-a-standard-now-its-an-app-dbd559eb7f46" },
     ],
   },

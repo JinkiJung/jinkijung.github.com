@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { assembly,ship,vec,navy,white,blue,teal,type Parent } from './harborParts';
-import { radarRange,radarRings,type Observation } from './harborMap';
+import type { Observation } from './harborMap';
 
 function yacht(parent:Parent,moored:boolean) {
   const group=new T.Group();parent.add(group);
@@ -66,7 +66,7 @@ function whale(parent:Parent,refresh:()=>void) {
   marker.rotation.x=-.63;
   return {pod,update(t:number){
     const cycle=(t+.7)%5.4;
-    pod.position.set(5.25+.25*Math.cos(.67*t),-.12+.26*Math.cos(2*Math.PI*cycle/5.4),-1.18+.34*Math.sin(.82*t));
+    pod.position.set(6.4+.25*Math.cos(.67*t),-.12+.26*Math.cos(2*Math.PI*cycle/5.4),-1.35+.34*Math.sin(.82*t));
     pod.rotation.z=-.12+.2*Math.sin(2*Math.PI*cycle/5.4);
     fluke.rotation.z=.29+.51*Math.sin(2*Math.PI*cycle/5.4);
     spray.forEach((drop,i)=>{
@@ -96,24 +96,29 @@ export function whaleWatch(parent:Parent,pier:Parent,refresh:()=>void) {
   });
   const field=new T.Mesh(new T.ConeGeometry(1.42,6.95,32,1,true).rotateZ(Math.PI/2).translate(3.475,0,0),scanMaterial(0xffed83,.17));
   field.position.set(-1.45,1.89,-.21);parent.add(field);
-  const rings=radarRings.map(radius=>{
-    const arc=new T.Mesh(new T.RingGeometry(radius,radius+.075,64,1,-.65,1.3),scanMaterial(0xe1fffc,.81));
+  const radarRange=9.95;
+  const rings=[3.35,6.6,radarRange].map(radius=>{
+    const arc=new T.Mesh(new T.RingGeometry(radius,radius+.045,144),scanMaterial(0xe1fffc,.81));
+    arc.raycast=()=>{};
     arc.rotation.x=-Math.PI/2;arc.position.set(-2.86,.061,0);parent.add(arc);return arc;
   });
   const sweep=new T.Mesh(new T.CircleGeometry(radarRange,60,-.26,.26),scanMaterial(0x69ffda,.42));
   const blade=new T.Mesh(new T.BoxGeometry(radarRange,.016,.054),scanMaterial(0xdcfff4,.9));
   blade.position.x=radarRange/2;sweep.add(blade);sweep.position.set(-2.86,.078,0);sweep.rotation.order='YXZ';sweep.rotation.x=-Math.PI/2;parent.add(sweep);
+  // Sweeping over a neighboring project must not intercept clicks on it.
+  sweep.raycast=blade.raycast=()=>{};
   const target=whale(parent,refresh);
   const docked=yacht(parent,true),sailing=yacht(parent,false);
-  const observation:Observation={ship:vec(0,0,0),whale:vec(0,0,0),moored:vec(0,0,0),sailing:vec(0,0,0),heading:0,ownHeading:vessel.rotation.y,scan:0,pierAngle:0,pierZ:0};
+  const observation:Observation={ship:vec(0,0,0),whale:vec(0,0,0),moored:vec(0,0,0),sailing:vec(0,0,0),heading:0,ownHeading:vessel.rotation.y,pierAngle:0,pierZ:0};
   return {observation,update(t:number){
     const a=t*.32;
     vessel.position.y=.04*Math.sin(1.5*t);
-    antenna.rotation.y=2.8*t;
+    const bearing=t*Math.PI/2;
+    antenna.rotation.y=bearing;
+    sweep.rotation.y=vessel.rotation.y+bearing;
     field.rotation.order='YXZ';field.rotation.y=.145+.12*Math.sin(t*1.6);field.rotation.z=-.255;
     field.material.opacity=.22+.06*Math.sin(t*3.2);
-    sweep.rotation.y=.28+.51*Math.sin(t*1.35);
-    rings.forEach((r,i)=>{r.rotation.z=.145;r.material.opacity=.64+.3*Math.sin(t*4-i*1.2);});
+    rings.forEach((r,i)=>{r.material.opacity=.34+.09*Math.sin(t*3-i*1.2);});
     target.update(t);
     docked.group.position.set(17.7,0,11.4).applyQuaternion(pier.quaternion).add(pier.position).sub(parent.position);
     docked.group.rotation.y=pier.rotation.y-Math.PI/2;
@@ -125,7 +130,6 @@ export function whaleWatch(parent:Parent,pier:Parent,refresh:()=>void) {
     observation.moored.copy(docked.group.position).add(parent.position);
     observation.sailing.copy(sailing.group.position).add(parent.position);
     observation.heading=sailing.group.rotation.y;
-    observation.scan=sweep.rotation.y;
     observation.pierAngle=pier.rotation.y;observation.pierZ=pier.position.z;
   }};
 }

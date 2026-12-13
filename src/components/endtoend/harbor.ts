@@ -71,12 +71,12 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
     harbor.animate(clock.value);
     chart.update(harbor.observation,clock.value,active===2);
     const overview=vertical?Math.max(45,20/aspect):Math.max(38,72/aspect);
-    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(15.5,20.5/aspect);
+    const detail=active===0?Math.max(1.12,1.47/aspect):active===1?Math.max(vertical?26:21.5,20/aspect):Math.max(15.5,21.8/aspect);
     if(active===0)harbor.aimAtDeck(dest);
     else if(focused){
       dest.copy(harbor.stages[active].position);
       dest.y=1.26;
-      if(active===2)dest.set(14.35,1,1);
+      if(active===2)dest.set(14.85,1,1);
       if(active===1) {
         dest.z=vertical?-11.3:-5;
         dest.y=3.5;
@@ -110,6 +110,7 @@ export function mountHarbor(host:HTMLElement, select:(i:number)=>void) {
   const resize=new ResizeObserver(()=>{
     labels.forEach((el,i)=>{ if(!el.hidden) labelWidths[i]=el.offsetWidth; });
     width=Math.max(1,host.clientWidth);height=Math.max(1,host.clientHeight);
+    host.style.setProperty('--frame-height',height+'px');
     vertical=host.parentElement!.clientWidth/host.parentElement!.clientHeight<1.08;
     renderer.setPixelRatio(Math.min(2,devicePixelRatio));
     renderer.setSize(width,height,false);request();

@@ -142,17 +142,19 @@
 
 .chatsea-phone {
   position:absolute; left:3%; top:52%; transform:translateY(-50%);
-  height:58%; aspect-ratio:660/1434; max-width:26%;
-  padding:0; background:#122338; border:4px solid #162336; border-radius:14% / 6.5%;
-  box-shadow:0 5px 0 #364659,0 14px 26px #0c32465c;
+  /* Let the canvas supply its intrinsic aspect ratio even when width is capped. */
+  --phone-height: .58;
+  width:min(26%, calc(var(--frame-height) * var(--phone-height) * 660 / 1434));
+  padding:0; background:#122338; border:0; border-radius:14% / 6.5%;
+  box-shadow:0 0 0 4px #162336,0 8px 0 #364659,0 14px 26px #0c32465c;
   overflow:hidden; cursor:zoom-in;
 }
-.chatsea-phone canvas { pointer-events:none; object-fit:fill; }
+.chatsea-phone canvas { position:static; display:block; width:100%; height:auto; pointer-events:none; }
 .chatsea-phone[aria-pressed=true] {
   position:fixed; inset:50% auto auto 50%; transform:translate(-50%,-50%);
-  height:min(88svh,177vw); max-width:none; z-index:5; cursor:zoom-out;
-  box-shadow:0 0 0 100vmax #0b2139aa;
+  width:min(81vw, calc(88svh * 660 / 1434)); z-index:5; cursor:zoom-out;
+  box-shadow:0 0 0 4px #162336,0 0 0 100vmax #0b2139aa;
 }
 @media(max-width:735px) {
-  .chatsea-phone {height:54%; top:53%; border-width:3px;}
+  .chatsea-phone {--phone-height:.54; top:53%;}
 }

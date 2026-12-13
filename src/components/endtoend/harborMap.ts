@@ -1,7 +1,5 @@
 import type { Vector3 } from 'three';
 
-export const radarRange=8.7;
-export const radarRings=[4.15,5.65,7.15];
 export type Observation = {
   ship: Vector3;
   whale: Vector3;
@@ -9,7 +7,6 @@ export type Observation = {
   sailing: Vector3;
   heading: number;
   ownHeading: number;
-  scan: number;
   pierAngle: number;
   pierZ: number;
 };
@@ -66,17 +63,6 @@ export function mountChart(host:HTMLElement) {
     }
     boat(data.moored,-Math.PI/2+data.pierAngle);
     boat(data.sailing,data.heading);
-    const x=px(data.ship.x),y=py(data.ship.z);
-    ctx.save();ctx.translate(x,y);
-    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radarRange*scale,-.8,.5);ctx.closePath();
-    ctx.fillStyle='#baffed55';ctx.fill();
-    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radarRange*scale,-data.scan,-data.scan+.26);ctx.closePath();
-    ctx.fillStyle='#ffffff70';ctx.fill();
-    ctx.strokeStyle='#d4fff8';ctx.lineWidth=2;
-    for(const distance of radarRings){
-      ctx.beginPath();ctx.arc(0,0,distance*scale,-.8,.5);ctx.stroke();
-    }
-    ctx.restore();
     boat(data.ship,data.ownHeading,'#2dc4d1');
     if(!capture.naturalWidth)return;
     // Reuse only the controls and wildlife symbol, never the Long Beach map.

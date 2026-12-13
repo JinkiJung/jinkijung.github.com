@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { harborCourse } from './harborRoutes';
-import { assembly, ship, vec, navy, white, orange, gold, teal, red, blue, glass, type Parent } from './harborParts';
-import { whaleWatch } from './whaleWatch';
+import { harborCourse } from './harborRoutes.ts';
+import { assembly, ship, vec, navy, white, orange, gold, teal, red, blue, glass, type Parent } from './harborParts.ts';
+import { whaleWatch } from './whaleWatch.ts';
 
 // One 0.98-unit container represents 12 m. Keep the crew, rails and rescue
 // equipment in the ship's coordinate system so they share its pitch and heave.
@@ -172,7 +172,7 @@ function beacon(parent:Parent,x:number,z:number) {
 }
 
 // The main quay, its approach roads and the two banks of the channel.
-function district(parent:Parent) {
+export function district(parent:Parent) {
   const {box,cylinder,rod,add,finish}=assembly(parent);
   const paving=0xe2d6be, steel=0x66839a;
   function quay(x:number,z:number,w:number,d:number) {
@@ -194,6 +194,7 @@ function district(parent:Parent) {
         truck.box(1.18,1.09,0,.63,.24,.73,glass);
         for(const dx of [-.62,.61,1.22])truck.rod([dx,.78,-.4],[dx,.78,.4],.17,navy);
         const vehicle=truck.finish();
+        vehicle.name='harbor-truck';
         vehicle.rotation.y=dir>0?0:Math.PI;
         const start=(i+Math.random()*.66)*length/count;
         trucks.push(t=>vehicle.position.set(x+T.MathUtils.euclideanModulo(start+t*speed,length)-length/2,0,z+dir*.52));
@@ -227,8 +228,8 @@ function district(parent:Parent) {
   }
   quay(0,-17,112,29);
   road(0,-8.4,108);
-  tanks(-21,-15,2); mill(-5,-13); tanks(10,-15,2);
-  for(const x of [-39,28])mill(x,-9);
+  tanks(-21,-15,2); tanks(10,-15,2);
+  for(const x of [-39,-5,28])mill(x,-13);
   road(0,-19,108);
   for(let i=-12;i<=12;i++){
     const x=i*4.2,h=2+Math.sin(i*73)*1.4;

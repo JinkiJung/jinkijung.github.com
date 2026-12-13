@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { assembly,ship,vec,navy,white,blue,teal,type Parent } from './harborParts';
+import { assembly,ship,vec,navy,white,blue,teal,type Parent } from './harborParts.ts';
 import type { Observation } from './harborMap';
 
 function yacht(parent:Parent,moored:boolean) {

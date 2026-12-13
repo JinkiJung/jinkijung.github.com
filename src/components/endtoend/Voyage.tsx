@@ -19,7 +19,7 @@ function StageText({ stage }: { stage: Stage }) {
         <h2 className="e2e-text-title">{stage.title}</h2>
         {stage.links.length > 0 && (
           <div className="e2e-stage-links">
-            <span className="e2e-work-tag">Evidence</span>
+            <span className="e2e-work-tag">Explore the work</span>
             <Links links={stage.links} />
           </div>
         )}
